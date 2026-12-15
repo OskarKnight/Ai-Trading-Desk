@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trading Desk · Starship</title>
+<title>Starship trading desk</title>
+<meta name="claude:search" content="A crypto paper-trading dashboard styled as a white spaceship, with a command hub and a themed room for each of six coin agents. Click an agent to see its price chart, indicators, entry checklist and log. Includes trade history, a decision log and backtest results.">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root {
@@ -75,6 +76,12 @@
   .room .spark { position: absolute; left: 12px; top: 64px; width: calc(100% - 24px); height: 34px; }
   .room.off { filter: grayscale(1); opacity: .6; }
   .room.off::after { content: "OFFLINE"; position: absolute; left: 50%; top: 58%; transform: translate(-50%,-50%) rotate(-8deg); font-weight: 900; letter-spacing: 3px; color: #a1161b; border: 2px solid #a1161b; padding: 2px 8px; border-radius: 6px; }
+  .agent { cursor: pointer; }
+  .agent:hover { transform: scale(1.12); }
+  .ind { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+  .ind div { background: #f5f7fb; border-radius: 10px; padding: 6px 8px; font-size: 12px; }
+  .ind b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .snapbar { background: #1d2433; color: #fff; text-align: center; padding: 6px 10px; font-size: 13px; }
   .agent { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #fff; border: 3px solid var(--c);
            display: grid; place-items: center; font-weight: 800; font-size: 10px; color: var(--c); box-shadow: 0 4px 10px rgba(30,50,90,.18);
            transition: left 2.6s ease-in-out, top 2.6s ease-in-out; z-index: 5; }
@@ -189,6 +196,8 @@
 
 <dialog id="dlg"><h3 id="dlgT" style="margin-top:0"></h3><p id="dlgB"></p>
   <div class="controls" style="justify-content:flex-end"><button onclick="dlg.close()">Cancel</button><button class="danger" id="dlgGo">Yes, do it</button></div></dialog>
+<dialog id="agentDlg" style="max-width:560px;width:92vw;border-top:6px solid var(--c)"><div id="agentBody"></div>
+  <div class="controls" style="justify-content:flex-end;margin-top:12px"><button onclick="agentDlg.close()">Close</button></div></dialog>
 <dialog id="logDlg" style="max-width:760px;width:90vw"><div style="display:flex"><h3 id="logT" style="margin:0"></h3><span style="flex:1"></span><button onclick="logDlg.close()">Close</button></div>
   <div class="log" id="logBody" style="max-height:60vh;margin-top:10px"></div></dialog>
 
@@ -202,12 +211,15 @@ const THEMES = {
   LINK: { c: "#2a5ada", room: "Network Room",     pattern: "radial-gradient(circle,#2a5ada 0 2px,transparent 3px) 0 0/16px 16px", vibe: "Connects the dots between the others." },
 };
 const theme = b => THEMES[b] || { c: "#6b7486", room: b + " Room", pattern: "none" };
+const SNAP = window.SNAPSHOT || null;
 let S = null, agentsEls = {}, positions = {}, lastChatIds = new Set(), feedItems = [];
 const $ = id => document.getElementById(id);
 const fmtTime = ts => new Date(ts * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 const money = v => v == null ? "–" : (S && S.quote === "GBP" ? "£" : "") + Number(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (S && S.quote !== "GBP" ? " " + S.quote : "");
 const px = v => v == null ? "–" : v >= 1000 ? Number(v).toLocaleString("en-GB", { maximumFractionDigits: 0 }) : v >= 1 ? Number(v).toFixed(2) : Number(v).toFixed(4);
-async function post(url, body) { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); return r.json(); }
+async function post(url, body) { if (SNAP) return { message: "This is a snapshot view. Controls work in the app running on your PC." };
+  return postReal(url, body); }
+async function postReal(url, body) { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); return r.json(); }
 function toast(r) { if (r && r.message) addFeed({ agent: "HUB", line: r.message, ts: Date.now() / 1000 }); }
 
 /* ---------- ship layout ---------- */
@@ -229,10 +241,11 @@ function buildShip() {
     room.innerHTML = `<div class="deco"></div><div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
       <div class="px" id="rpx-${a.base}">–</div><svg class="spark" id="rsp-${a.base}" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
       <div class="console" id="rcon-${a.base}">console</div>`;
-    room.onclick = () => document.getElementById("card-" + a.base).scrollIntoView({ behavior: "smooth", block: "center" });
+    room.onclick = () => openAgent(a.base);
     ship.appendChild(room);
     const ag = document.createElement("div"); ag.className = "agent"; ag.style.setProperty("--c", th.c);
-    ag.innerHTML = `<span class="eye"></span>${a.base}`; ship.appendChild(ag);
+    ag.innerHTML = `<span class="eye"></span>${a.base}`; ag.title = "Click for " + a.base + " details";
+    ag.onclick = e => { e.stopPropagation(); openAgent(a.base); }; ship.appendChild(ag);
     agentsEls[a.base] = ag; place(a.base, "console");
   });
 }
@@ -338,7 +351,7 @@ function renderTop() {
   const w = lim ? Math.min(100, loss / lim * 100) : 0; $("meter").style.width = w + "%"; $("meter").style.background = w > 66 ? "var(--red)" : w > 33 ? "var(--amber)" : "var(--green)";
   $("openpos").textContent = `${S.open_positions} / ${S.max_open_positions}`;
   $("tf").textContent = S.timeframe + " candles";
-  $("conn").innerHTML = `<span class="dot" style="background:${S.connected ? "var(--green)" : "var(--red)"}"></span>${S.connected ? "Online" : "Problem"}`;
+  $("conn").innerHTML = SNAP ? `<span class="dot" style="background:var(--muted)"></span>Snapshot` : `<span class="dot" style="background:${S.connected ? "var(--green)" : "var(--red)"}"></span>${S.connected ? "Online" : "Problem"}`;
   const b = [];
   if (S.startup_error) b.push(`<div class="banner red">${escapeHtml(S.startup_error)}</div>`);
   if (S.limit_hit) b.push(`<div class="banner red">Daily loss limit hit. No new entries until 00:00 UK time. Open positions keep their stops.</div>`);
@@ -388,18 +401,18 @@ function renderChat() {
   });
 }
 async function loadTrades() {
-  const rows = await (await fetch("/api/trades")).json();
+  const rows = SNAP ? SNAP.trades : await (await fetch("/api/trades")).json();
   if (!rows.length) return;
   $("trades").innerHTML = rows.map(r => `<tr><td>${fmtTime(r.ts)}</td><td>${r.market}</td><td>${r.side}</td><td>${r.qty}</td><td>${px(r.price)}</td><td>${Number(r.fee).toFixed(2)}</td>
     <td class="${r.pnl == null ? "" : r.pnl >= 0 ? "pnlpos" : "pnlneg"}">${r.pnl == null ? "" : (r.pnl >= 0 ? "+" : "") + Number(r.pnl).toFixed(2)}</td></tr>`).join("");
 }
 async function loadLog() {
   const f = $("logFilter").value;
-  const rows = await (await fetch("/api/decisions?limit=200" + (f ? "&agent=" + f : ""))).json();
+  const rows = SNAP ? SNAP.decisions.filter(r => !f || r.market === f) : await (await fetch("/api/decisions?limit=200" + (f ? "&agent=" + f : ""))).json();
   $("log").innerHTML = rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">No decisions yet. Agents decide when each ${S ? S.timeframe : ""} candle closes.</div>`;
 }
 async function viewLog(base) {
-  const rows = await (await fetch("/api/decisions?limit=300&agent=" + base)).json();
+  const rows = SNAP ? SNAP.decisions.filter(r => r.market === base) : await (await fetch("/api/decisions?limit=300&agent=" + base)).json();
   $("logT").textContent = base + " decision log";
   $("logBody").innerHTML = rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">Nothing yet.</div>`;
   logDlg.showModal();
@@ -413,19 +426,48 @@ function confirmAction(what) {
   dlg.showModal();
 }
 async function confirmLive() {
+  if (SNAP) { $("liveNote").textContent = "Snapshot view: live trading is locked."; return; }
   const r = await fetch("/api/live/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phrase: $("livePhrase").value }) });
   const j = await r.json(); $("liveNote").textContent = j.message; $("livePhrase").value = "";
+}
+
+/* ---------- agent detail ---------- */
+async function openAgent(base) {
+  const a = S.agents.find(x => x.base === base); if (!a) return;
+  const th = theme(base), i = a.ind || {}, p = a.position;
+  const rows = SNAP ? SNAP.decisions.filter(r => r.market === base).slice(0, 8) : await (await fetch("/api/decisions?limit=8&agent=" + base)).json();
+  agentDlg.style.setProperty("--c", th.c);
+  $("agentBody").innerHTML = `
+    <div class="row" style="display:flex;align-items:center;gap:8px"><span class="tick" style="--c:${th.c}">${base}</span><h3 style="margin:0">${th.room}</h3>
+      <span class="st ${a.status === "IN POSITION" ? "IN" : a.status}" style="margin-left:auto">${a.status}</span></div>
+    <p class="note" style="margin:6px 0 0">${escapeHtml(th.vibe || "")}</p>
+    <div style="display:flex;align-items:baseline;gap:10px;margin-top:10px"><span class="price" style="font-size:28px;font-weight:800">${px(a.last_price)}</span><span class="muted">${a.product_id} · last 24h below</span></div>
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:70px" id="dsp"></svg>
+    ${a.note ? `<div class="banner amber" style="margin:6px 0">${escapeHtml(a.note)}</div>` : ""}
+    ${a.ind ? `<div class="ind">
+      <div>EMA20<b>${px(i.ema20)}</b></div><div>EMA50<b>${px(i.ema50)}</b></div><div>EMA200<b>${px(i.ema200)}</b></div>
+      <div>RSI 14<b>${i.rsi == null ? "–" : i.rsi.toFixed(1)}</b></div><div>ADX 14<b>${i.adx == null ? "–" : i.adx.toFixed(1)}</b></div><div>ATR 14<b>${px(i.atr)}</b></div></div>` : ""}
+    <h4 style="margin:8px 0 4px">Entry checklist (${S.timeframe} candle)</h4>
+    <ul class="conds">${(a.conditions || []).map(c => `<li><span class="${c.passed ? "ok" : "no"}">${c.passed ? "✓" : "✗"}</span>${escapeHtml(c.label)}<span class="d">${escapeHtml(c.detail)}</span></li>`).join("") || `<li class="muted">No checks yet.</li>`}</ul>
+    ${a.volume_ratio != null ? `<div class="note">Volume ${a.volume_ratio.toFixed(2)}× its 20-candle average${a.volume_ratio >= 2 ? " (unusual)" : ""}.</div>` : ""}
+    ${p ? `<h4 style="margin:10px 0 4px">Open position</h4><div class="pos"><span>Entry</span><b>${px(p.entry_price)}</b><span>Size</span><b>${p.qty}</b><span>Stop</span><b>${px(p.stop)}</b><span>Unrealised</span><b class="${p.unrealised >= 0 ? "pnlpos" : "pnlneg"}">${money(p.unrealised)}</b></div>` : `<p class="note">No open position.</p>`}
+    <p class="note">${a.last_eval_ts ? "Last check " + fmtTime(a.last_eval_ts) : ""}${a.next_eval_ts ? " · next " + fmtTime(a.next_eval_ts) : ""}</p>
+    <h4 style="margin:10px 0 4px">Recent log</h4>
+    <div class="log" style="max-height:160px">${rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">Nothing logged yet.</div>`}</div>`;
+  spark($("dsp"), a.sparkline, th.c);
+  agentDlg.showModal();
 }
 
 /* ---------- backtest ---------- */
 let btChart = null;
 async function runBacktest() {
+  if (SNAP) { $("btOut").textContent = "This snapshot shows a saved 90-day run. Run new backtests in the app on your PC."; setTimeout(pollBacktest, 2500); return; }
   $("btOut").textContent = "Running… this pulls candles from Coinbase and can take a minute the first time.";
   await post("/api/backtest", { days: Number($("btDays").value) });
   pollBacktest();
 }
 async function pollBacktest() {
-  const j = await (await fetch("/api/backtest")).json();
+  const j = SNAP ? { running: false, error: "", result: SNAP.backtest } : await (await fetch("/api/backtest")).json();
   if (j.running) return setTimeout(pollBacktest, 2000);
   if (j.error) { $("btOut").textContent = "Backtest failed: " + j.error; return; }
   if (!j.result) return;
@@ -462,8 +504,11 @@ function connect() {
 setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/London" }); }, 1000);
 setInterval(wander, 7000);
 setInterval(chatter, 9000);
-setInterval(() => { if (S) { loadTrades(); loadLog(); } }, 30000);
-load(); connect();
+setInterval(() => { if (S && !SNAP) { loadTrades(); loadLog(); } }, 30000);
+if (SNAP) {
+  document.body.insertAdjacentHTML("afterbegin", `<div class="snapbar">Snapshot taken ${fmtTime(SNAP.state.ts)} UK from live Coinbase prices. Paper mode. Prices don't update on this page.</div>`);
+  apply(SNAP.state);
+} else { load(); connect(); }
 </script>
 </body>
 </html>
