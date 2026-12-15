@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Desk · Starship</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  :root {
+    --bg: #eef2f7; --hull: #ffffff; --panel: #ffffff; --line: #dfe5ee; --ink: #1d2433; --muted: #6b7486;
+    --green: #12a150; --red: #e5484d; --blue: #2f6fed; --amber: #d98b00; --shadow: 0 6px 24px rgba(30, 50, 90, .08);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink);
+         background: radial-gradient(1200px 600px at 50% -200px, #ffffff 0%, var(--bg) 60%); }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 6px 12px; color: var(--ink); }
+  button:hover { border-color: #b9c4d6; }
+  button.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+  button.danger.ghost { background: #fff; color: var(--red); }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 16px 20px 60px; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); background: rgba(255,255,255,.85); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; gap: 22px; align-items: center; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+  .brand { font-weight: 800; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; }
+  .brand .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #cfe0ff, #fff); border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; }
+  .badge { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; letter-spacing: .5px; }
+  .badge.paper { background: #e6efff; color: var(--blue); }
+  .badge.live { background: var(--red); color: #fff; }
+  .stat { display: flex; flex-direction: column; }
+  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .stat .v { font-weight: 700; font-size: 16px; }
+  .meter { width: 140px; height: 8px; border-radius: 99px; background: #edf0f5; overflow: hidden; margin-top: 4px; }
+  .meter > div { height: 100%; background: var(--green); transition: width .5s; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--green); }
+  .spacer { flex: 1; }
+
+  .banner { border-radius: 14px; padding: 10px 14px; margin: 12px 0 0; font-weight: 600; }
+  .banner.red { background: #ffe9ea; color: #a1161b; border: 1px solid #ffc9cb; }
+  .banner.amber { background: #fff6e0; color: #7a5200; border: 1px solid #ffe2a3; }
+  .banner.blue { background: #eaf1ff; color: #23479e; border: 1px solid #cfdcff; }
+
+  h2 { font-size: 15px; margin: 0 0 10px; letter-spacing: .2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+
+  /* ship */
+  .shipgrid { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-top: 16px; }
+  .ship { position: relative; height: 560px; border-radius: 28px; overflow: hidden;
+          background: linear-gradient(180deg, #fbfcfe, #f1f4f9); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .ship::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#dbe3ee 1px, transparent 1px); background-size: 22px 22px; opacity: .55; }
+  .corridor { position: absolute; background: linear-gradient(90deg, #e7ecf3, #f6f8fb); border: 1px solid #dde3ec; border-radius: 12px; }
+  .corridor::after { content: ""; position: absolute; inset: 45% 10px auto 10px; height: 2px; background: repeating-linear-gradient(90deg, #c9d3e1 0 10px, transparent 10px 20px); }
+  .corridor.v::after { inset: 10px auto 10px 45%; width: 2px; height: auto; background: repeating-linear-gradient(180deg, #c9d3e1 0 10px, transparent 10px 20px); }
+  .hub { position: absolute; left: 50%; top: 50%; width: 200px; height: 92px; transform: translate(-50%, -50%); border-radius: 50px;
+         background: radial-gradient(circle at 50% 30%, #ffffff, #eef3fa); border: 2px solid #d5deea; box-shadow: inset 0 0 0 8px #f7f9fc, 0 10px 30px rgba(40,70,120,.10);
+         display: grid; place-items: center; text-align: center; z-index: 2; }
+  .hub .t { font-weight: 800; font-size: 13px; letter-spacing: 1.5px; color: #5b6b85; }
+  .hub .s { font-size: 11px; color: var(--muted); }
+  .room { position: absolute; width: 27%; height: 37%; border-radius: 22px; background: #fff; border: 2px solid var(--c, #ccd);
+          box-shadow: 0 8px 22px rgba(40,70,120,.08); overflow: hidden; cursor: pointer; transition: transform .2s; }
+  .room:hover { transform: translateY(-2px); }
+  .room .deco { position: absolute; inset: 0; opacity: .14; background: var(--pattern); }
+  .room .hdr { position: absolute; left: 12px; top: 10px; right: 12px; display: flex; align-items: center; gap: 8px; }
+  .tick { font-weight: 800; font-size: 12px; color: #fff; background: var(--c); border-radius: 8px; padding: 2px 7px; }
+  .room .name { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room .st { margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: #eef1f6; color: #55607a; }
+  .st.IN { background: #e2f7ea; color: #0b7a3b; } .st.PAUSED { background: #fff1d6; color: #7a5200; }
+  .st.UNAVAILABLE, .st.ERROR { background: #ffe9ea; color: #a1161b; }
+  .room .console { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 64%; height: 30px; border-radius: 10px;
+                   background: linear-gradient(180deg, #f6f8fb, #e9eef5); border: 1px solid #d9e0ea; display: flex; align-items: center; justify-content: center; gap: 6px;
+                   font-size: 11px; color: #56627a; font-variant-numeric: tabular-nums; }
+  .room .px { position: absolute; left: 12px; top: 38px; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .room .spark { position: absolute; left: 12px; top: 64px; width: calc(100% - 24px); height: 34px; }
+  .room.off { filter: grayscale(1); opacity: .6; }
+  .room.off::after { content: "OFFLINE"; position: absolute; left: 50%; top: 58%; transform: translate(-50%,-50%) rotate(-8deg); font-weight: 900; letter-spacing: 3px; color: #a1161b; border: 2px solid #a1161b; padding: 2px 8px; border-radius: 6px; }
+  .agent { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #fff; border: 3px solid var(--c);
+           display: grid; place-items: center; font-weight: 800; font-size: 10px; color: var(--c); box-shadow: 0 4px 10px rgba(30,50,90,.18);
+           transition: left 2.6s ease-in-out, top 2.6s ease-in-out; z-index: 5; }
+  .agent .eye { position: absolute; top: -7px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+  .agent.focus .eye { animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .bubble { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; background: #fff; color: var(--ink);
+            border: 1px solid var(--line); border-radius: 12px; padding: 6px 9px; font-size: 11.5px; font-weight: 500; box-shadow: var(--shadow); line-height: 1.3; }
+  .bubble::after { content: ""; position: absolute; bottom: -6px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; }
+
+  .comms { display: flex; flex-direction: column; height: 560px; }
+  .comms .feed { overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  .msg { display: flex; gap: 8px; align-items: flex-start; }
+  .msg .av { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 8px; font-weight: 800; color: #fff; background: var(--c); }
+  .msg .b { background: #f5f7fb; border-radius: 12px; padding: 6px 10px; font-size: 12.5px; }
+  .msg .tm { font-size: 10px; color: var(--muted); }
+  .note { font-size: 12px; color: var(--muted); }
+
+  /* agent cards */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  .acard { border-top: 5px solid var(--c); }
+  .acard .row { display: flex; align-items: center; gap: 8px; }
+  .acard .price { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .conds { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 4px; }
+  .conds li { display: flex; gap: 8px; font-size: 12.5px; }
+  .conds .ok { color: var(--green); font-weight: 800; } .conds .no { color: var(--red); font-weight: 800; }
+  .conds .d { color: var(--muted); margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+  .pos { background: #f3faf6; border: 1px solid #d3efdd; border-radius: 12px; padding: 8px 10px; font-size: 12.5px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+  .muted { color: var(--muted); }
+
+  .panels { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #edf0f5; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .pnlpos { color: var(--green); font-weight: 700; } .pnlneg { color: var(--red); font-weight: 700; }
+  .log { max-height: 320px; overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .log div { padding: 4px 0; border-bottom: 1px dashed #edf0f5; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input, select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  #btChart { height: 240px; margin-top: 10px; }
+  .flag { color: var(--red); font-weight: 700; }
+  dialog { border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 20px; max-width: 420px; }
+  dialog::backdrop { background: rgba(20,30,50,.35); }
+  @media (max-width: 1100px) { .shipgrid, .panels { grid-template-columns: 1fr; } .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 700px) { .cards { grid-template-columns: 1fr; } .ship { height: 760px; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="brand"><div class="logo">✦</div> Starship Trading Desk</div>
+  <span id="mode" class="badge paper">PAPER</span>
+  <div class="stat"><span class="k">Equity</span><span class="v" id="equity">…</span></div>
+  <div class="stat"><span class="k">Today vs daily limit</span><span class="v" id="pnl">…</span><div class="meter"><div id="meter" style="width:0%"></div></div></div>
+  <div class="stat"><span class="k">Open positions</span><span class="v" id="openpos">…</span></div>
+  <div class="stat"><span class="k">Strategy</span><span class="v" id="tf">…</span></div>
+  <div class="spacer"></div>
+  <div class="stat"><span class="k">UK time</span><span class="v" id="clock">…</span></div>
+  <div class="stat"><span class="k">Connection</span><span class="v" id="conn"><span class="dot"></span>…</span></div>
+</div></div>
+
+<div class="wrap">
+  <div id="banners"></div>
+
+  <div class="shipgrid">
+    <div class="ship" id="ship">
+      <div class="hub"><div><div class="t">COMMAND HUB</div><div class="s" id="hubsub">Agents meet here between checks</div></div></div>
+    </div>
+    <div class="card comms">
+      <h2>Crew comms</h2>
+      <div class="note" style="margin-bottom:8px">What the agents are saying, based on their real indicator readings. No news feed is connected, so they only talk about price and volume.</div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="panels">
+    <div class="card">
+      <div class="row" style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Trade history</h2><span class="spacer" style="flex:1"></span>
+        <a href="/api/trades?fmt=csv"><button>Export CSV</button></a></div>
+      <div style="max-height:300px;overflow:auto;margin-top:8px"><table><thead><tr><th>Time (UK)</th><th>Market</th><th>Side</th><th>Qty</th><th>Price</th><th>Fee</th><th>P/L</th></tr></thead><tbody id="trades"><tr><td colspan="7" class="muted">No trades yet.</td></tr></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Desk controls</h2>
+      <div class="controls">
+        <button class="danger" onclick="confirmAction('kill')">Kill switch</button>
+        <button class="danger ghost" onclick="confirmAction('close_all')">Close all positions</button>
+        <button onclick="post('/api/resume').then(toast)">Resume desk</button>
+      </div>
+      <p class="note">Kill switch pauses every agent and cancels all open orders, including stops. Close all market-sells every position.</p>
+      <h2 style="margin-top:14px">Live trading</h2>
+      <p class="note" id="liveNote">Locked. The desk is paper only: no Coinbase account is connected and the live broker isn't built yet.</p>
+      <div class="controls"><input id="livePhrase" placeholder="Type the confirmation phrase" style="flex:1;min-width:200px"><button onclick="confirmLive()">Confirm</button></div>
+    </div>
+  </div>
+
+  <div class="panels">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Decision log</h2><span style="flex:1"></span>
+        <select id="logFilter" onchange="loadLog()"><option value="">All agents</option></select></div>
+      <div class="log" id="log" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Backtest</h2><span style="flex:1"></span>
+        <select id="btDays"><option>30</option><option selected>90</option><option>180</option><option>365</option></select>
+        <button class="primary" onclick="runBacktest()">Run</button></div>
+      <div id="btOut" class="note" style="margin-top:8px">Runs the same rules on past Coinbase candles, after fees.</div>
+      <div id="btChart"></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg"><h3 id="dlgT" style="margin-top:0"></h3><p id="dlgB"></p>
+  <div class="controls" style="justify-content:flex-end"><button onclick="dlg.close()">Cancel</button><button class="danger" id="dlgGo">Yes, do it</button></div></dialog>
+<dialog id="logDlg" style="max-width:760px;width:90vw"><div style="display:flex"><h3 id="logT" style="margin:0"></h3><span style="flex:1"></span><button onclick="logDlg.close()">Close</button></div>
+  <div class="log" id="logBody" style="max-height:60vh;margin-top:10px"></div></dialog>
+
+<script>
+const THEMES = {
+  BTC:  { c: "#f7931a", room: "The Vault",        pattern: "repeating-linear-gradient(45deg,#f7931a 0 6px,transparent 6px 18px)", vibe: "Old-school. Wants a proper trend before moving." },
+  ETH:  { c: "#627eea", room: "Observatory",      pattern: "radial-gradient(circle at 30% 40%,#627eea 0 3px,transparent 4px) 0 0/26px 26px", vibe: "Thoughtful, checks every number twice." },
+  SOL:  { c: "#9945ff", room: "Solar Lab",        pattern: "linear-gradient(135deg,#9945ff,#14f195)", vibe: "Fast talker, but the rules keep it honest." },
+  XRP:  { c: "#25a1c4", room: "Comms Bridge",     pattern: "repeating-linear-gradient(0deg,#25a1c4 0 2px,transparent 2px 12px)", vibe: "Always on the radio." },
+  ADA:  { c: "#0033ad", room: "Library",          pattern: "repeating-linear-gradient(90deg,#0033ad 0 4px,transparent 4px 14px)", vibe: "Patient. Happy to wait for the right setup." },
+  LINK: { c: "#2a5ada", room: "Network Room",     pattern: "radial-gradient(circle,#2a5ada 0 2px,transparent 3px) 0 0/16px 16px", vibe: "Connects the dots between the others." },
+};
+const theme = b => THEMES[b] || { c: "#6b7486", room: b + " Room", pattern: "none" };
+let S = null, agentsEls = {}, positions = {}, lastChatIds = new Set(), feedItems = [];
+const $ = id => document.getElementById(id);
+const fmtTime = ts => new Date(ts * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const money = v => v == null ? "–" : (S && S.quote === "GBP" ? "£" : "") + Number(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (S && S.quote !== "GBP" ? " " + S.quote : "");
+const px = v => v == null ? "–" : v >= 1000 ? Number(v).toLocaleString("en-GB", { maximumFractionDigits: 0 }) : v >= 1 ? Number(v).toFixed(2) : Number(v).toFixed(4);
+async function post(url, body) { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); return r.json(); }
+function toast(r) { if (r && r.message) addFeed({ agent: "HUB", line: r.message, ts: Date.now() / 1000 }); }
+
+/* ---------- ship layout ---------- */
+const ROOM_POS = [ [3, 4], [36.5, 4], [70, 4], [3, 59], [36.5, 59], [70, 59] ]; // % left, top
+function roomCenter(i) { const [l, t] = ROOM_POS[i]; return [l + 13.5, t + 18.5]; }
+function buildShip() {
+  const ship = $("ship");
+  // corridors: vertical from each room to the hub band, and a horizontal spine
+  const spine = document.createElement("div"); spine.className = "corridor"; Object.assign(spine.style, { left: "8%", right: "8%", top: "46%", height: "8%" }); ship.appendChild(spine);
+  ROOM_POS.forEach(([l, t], i) => {
+    const c = document.createElement("div"); c.className = "corridor v";
+    Object.assign(c.style, { left: (l + 11.5) + "%", width: "4%", top: (t < 50 ? 40 : 53) + "%", height: "7%" }); ship.appendChild(c);
+  });
+  S.agents.forEach((a, i) => {
+    const th = theme(a.base);
+    const room = document.createElement("div"); room.className = "room"; room.id = "room-" + a.base;
+    room.style.setProperty("--c", th.c); room.style.setProperty("--pattern", th.pattern);
+    Object.assign(room.style, { left: ROOM_POS[i][0] + "%", top: ROOM_POS[i][1] + "%" });
+    room.innerHTML = `<div class="deco"></div><div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
+      <div class="px" id="rpx-${a.base}">–</div><svg class="spark" id="rsp-${a.base}" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
+      <div class="console" id="rcon-${a.base}">console</div>`;
+    room.onclick = () => document.getElementById("card-" + a.base).scrollIntoView({ behavior: "smooth", block: "center" });
+    ship.appendChild(room);
+    const ag = document.createElement("div"); ag.className = "agent"; ag.style.setProperty("--c", th.c);
+    ag.innerHTML = `<span class="eye"></span>${a.base}`; ship.appendChild(ag);
+    agentsEls[a.base] = ag; place(a.base, "console");
+  });
+}
+function spotFor(base, where) {
+  const i = S.agents.findIndex(a => a.base === base); const [cx, cy] = roomCenter(i);
+  if (where === "console") return [cx + (Math.random() * 6 - 3), cy + 8];
+  if (where === "room") return [cx + (Math.random() * 14 - 7), cy + (Math.random() * 6 - 1)];
+  if (where === "door") return [cx, cy < 50 ? 44 : 56];
+  // hub: gather in a ring
+  const ang = (i / S.agents.length) * Math.PI * 2 + Math.random() * .4;
+  return [50 + Math.cos(ang) * 8, 50 + Math.sin(ang) * 6];
+}
+function place(base, where) {
+  const [x, y] = spotFor(base, where); positions[base] = where;
+  const el = agentsEls[base]; el.style.left = x + "%"; el.style.top = y + "%";
+}
+function wander() {
+  if (!S) return;
+  S.agents.forEach(a => {
+    const el = agentsEls[a.base]; if (!el) return;
+    const busy = a.status === "IN POSITION" || a.status === "UNAVAILABLE" || a.status === "ERROR";
+    el.classList.toggle("focus", busy);
+    if (busy) { if (positions[a.base] !== "console") place(a.base, "console"); return; }
+    const r = Math.random();
+    const cur = positions[a.base];
+    let next = r < .35 ? "hub" : r < .55 ? "door" : r < .8 ? "room" : "console";
+    if (cur === "hub" && next === "console") next = "door"; // walk back through the corridor
+    place(a.base, next);
+  });
+}
+function say(base, text) {
+  const el = agentsEls[base]; if (!el) return;
+  el.querySelector(".bubble")?.remove();
+  const b = document.createElement("div"); b.className = "bubble"; b.textContent = text; el.appendChild(b);
+  setTimeout(() => b.remove(), 6500);
+}
+
+/* ---------- conversation (built from real readings) ---------- */
+function pct(a, b) { return ((a / b - 1) * 100); }
+function lineFor(a) {
+  const i = a.ind; if (a.status === "UNAVAILABLE") return `I'm offline: ${a.note}.`;
+  if (a.status === "ERROR") return `Having trouble: ${a.note}.`;
+  if (!i) return "Still loading my candle history.";
+  const lines = [];
+  if (a.position) {
+    const p = a.position; lines.push(`I'm in at ${px(p.entry_price)} with a stop at ${px(p.stop)}. ${p.unrealised >= 0 ? "Up" : "Down"} ${money(Math.abs(p.unrealised))} so far.`);
+    lines.push(`Holding while price stays above my EMA50 (${px(i.ema50)}). No take-profit, I let it run.`);
+  } else {
+    if (i.ema200 && i.close < i.ema200) lines.push(`Price is ${Math.abs(pct(i.close, i.ema200)).toFixed(1)}% under my EMA200. That's a downtrend, so I'm staying in cash.`);
+    else if (i.ema50 && i.close < i.ema50) lines.push(`Above the EMA200, but under the EMA50. Not yet.`);
+    if (i.adx != null) lines.push(i.adx > 20 ? `ADX is ${i.adx.toFixed(1)}, so there is a trend. The question is which way.` : `ADX is only ${i.adx.toFixed(1)}. No real trend, nothing to ride.`);
+    if (i.rsi != null) lines.push(i.rsi_prev <= 45 && i.rsi > 45 ? `RSI just crossed 45 (${i.rsi.toFixed(1)}).` : `RSI ${i.rsi.toFixed(1)}, waiting for a clean cross above 45.`);
+  }
+  if (a.volume_ratio != null) {
+    const v = a.volume_ratio;
+    if (v >= 2) lines.push(`Volume on my last candle was ${v.toFixed(1)}× normal. Something's going on, but I'm not chasing it without the trend rules.`);
+    else if (v <= .5) lines.push(`Very quiet: volume is ${v.toFixed(1)}× normal.`);
+  }
+  return lines[Math.floor(Math.random() * lines.length)] || "All quiet in here.";
+}
+const REPLIES = [
+  () => `Agreed. Fees are ${(S.fee_rate * 200).toFixed(1)}% a round trip, so a trade has to be worth it.`,
+  "Same here. No point forcing a trade into a falling market.",
+  "Sceptic hat on: a big candle alone isn't a reason to buy.",
+  "The backtest said patience costs less than chasing. I'll wait.",
+  "Noted. I'll check again when the next 4-hour candle closes.",
+  "Copy that. Max two of us in positions at once, so pick your moment.",
+];
+function chatter() {
+  if (!S) return;
+  const avail = S.agents.filter(a => a.status !== "UNAVAILABLE");
+  if (!avail.length) return;
+  const a = avail[Math.floor(Math.random() * avail.length)];
+  const text = lineFor(a); say(a.base, text); addFeed({ agent: a.base, line: text, ts: Date.now() / 1000, talk: true });
+  const others = avail.filter(o => o.base !== a.base && positions[o.base] === positions[a.base]);
+  const pool = others.length ? others : avail.filter(o => o.base !== a.base);
+  if (pool.length && Math.random() < .7) {
+    const o = pool[Math.floor(Math.random() * pool.length)];
+    setTimeout(() => { let t = REPLIES[Math.floor(Math.random() * REPLIES.length)]; if (typeof t === "function") t = t(); say(o.base, t); addFeed({ agent: o.base, line: t, ts: Date.now() / 1000, talk: true }); }, 2600);
+  }
+}
+function addFeed(m) {
+  feedItems.unshift(m); feedItems = feedItems.slice(0, 80);
+  $("feed").innerHTML = feedItems.map(x => {
+    const th = theme(x.agent); const c = x.agent === "HUB" ? "#6b7486" : th.c;
+    return `<div class="msg"><div class="av" style="--c:${c}">${x.agent}</div><div><div class="b">${escapeHtml(x.line)}</div><div class="tm">${fmtTime(x.ts)}${x.talk ? "" : " · desk event"}</div></div></div>`;
+  }).join("");
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+/* ---------- rendering ---------- */
+function spark(svg, data, color) {
+  if (!data || data.length < 2) { svg.innerHTML = ""; return; }
+  const mn = Math.min(...data), mx = Math.max(...data), r = mx - mn || 1;
+  const pts = data.map((v, i) => `${(i / (data.length - 1) * 100).toFixed(2)},${(28 - (v - mn) / r * 26).toFixed(2)}`).join(" ");
+  svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${pts}"/>`;
+}
+function renderTop() {
+  const m = $("mode"); m.textContent = S.mode; m.className = "badge " + (S.mode === "LIVE" ? "live" : "paper");
+  $("equity").textContent = money(S.equity);
+  const lim = S.daily_limit || 0, loss = Math.max(0, -S.pnl_today);
+  $("pnl").innerHTML = `<span class="${S.pnl_today >= 0 ? "pnlpos" : "pnlneg"}">${S.pnl_today >= 0 ? "+" : "−"}${money(Math.abs(S.pnl_today))}</span> <span class="muted" style="font-weight:500;font-size:12px">/ −${money(lim)}</span>`;
+  const w = lim ? Math.min(100, loss / lim * 100) : 0; $("meter").style.width = w + "%"; $("meter").style.background = w > 66 ? "var(--red)" : w > 33 ? "var(--amber)" : "var(--green)";
+  $("openpos").textContent = `${S.open_positions} / ${S.max_open_positions}`;
+  $("tf").textContent = S.timeframe + " candles";
+  $("conn").innerHTML = `<span class="dot" style="background:${S.connected ? "var(--green)" : "var(--red)"}"></span>${S.connected ? "Online" : "Problem"}`;
+  const b = [];
+  if (S.startup_error) b.push(`<div class="banner red">${escapeHtml(S.startup_error)}</div>`);
+  if (S.limit_hit) b.push(`<div class="banner red">Daily loss limit hit. No new entries until 00:00 UK time. Open positions keep their stops.</div>`);
+  if (S.paused) b.push(`<div class="banner red">Kill switch is on: all agents paused and open orders cancelled. Press Resume desk to continue.</div>`);
+  if (S.quote_note) b.push(`<div class="banner blue">${escapeHtml(S.quote_note)}</div>`);
+  (S.alerts || []).slice(-3).reverse().forEach(a => b.push(`<div class="banner amber">${fmtTime(a.ts)} · ${escapeHtml(a.text)}</div>`));
+  $("banners").innerHTML = b.join("");
+  const next = S.agents.map(a => a.next_eval_ts).filter(Boolean).sort()[0];
+  $("hubsub").textContent = next ? `Next check at ${new Date(next * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" })} UK` : "Agents meet here between checks";
+}
+function renderAgents() {
+  const cards = $("cards");
+  if (!cards.children.length) {
+    cards.innerHTML = S.agents.map(a => `<div class="card acard" id="card-${a.base}" style="--c:${theme(a.base).c}"></div>`).join("");
+    $("logFilter").innerHTML = `<option value="">All agents</option>` + S.agents.map(a => `<option>${a.base}</option>`).join("");
+  }
+  S.agents.forEach(a => {
+    const th = theme(a.base), short = a.status === "IN POSITION" ? "IN" : a.status;
+    const rst = $("rst-" + a.base); if (rst) { rst.textContent = a.status; rst.className = "st " + short; }
+    const room = $("room-" + a.base); if (room) room.classList.toggle("off", a.status === "UNAVAILABLE");
+    const rpx = $("rpx-" + a.base); if (rpx) rpx.textContent = px(a.last_price);
+    const sp = $("rsp-" + a.base); if (sp) spark(sp, a.sparkline, th.c);
+    const passed = (a.conditions || []).filter(c => c.passed && !["no_position", "desk"].includes(c.key)).length;
+    const total = (a.conditions || []).filter(c => !["no_position", "desk"].includes(c.key)).length;
+    const con = $("rcon-" + a.base); if (con) con.textContent = a.status === "UNAVAILABLE" ? "not listed" : a.position ? `stop ${px(a.position.stop)}` : total ? `${passed}/${total} entry checks` : "warming up";
+    const p = a.position;
+    $("card-" + a.base).innerHTML = `
+      <div class="row"><span class="tick" style="--c:${th.c}">${a.base}</span><b>${th.room}</b><span class="st ${short}" style="margin-left:auto">${a.status}</span></div>
+      <div class="row" style="margin-top:8px"><span class="price">${px(a.last_price)}</span><span class="muted">${a.product_id}</span></div>
+      <svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:40px" id="csp-${a.base}"></svg>
+      ${a.note ? `<div class="note">${escapeHtml(a.note)}</div>` : ""}
+      <ul class="conds">${(a.conditions || []).map(c => `<li><span class="${c.passed ? "ok" : "no"}">${c.passed ? "✓" : "✗"}</span>${escapeHtml(c.label)}<span class="d">${escapeHtml(c.detail)}</span></li>`).join("") || `<li class="muted">Waiting for the first ${S.timeframe} check.</li>`}</ul>
+      ${a.volume_ratio != null ? `<div class="note">Volume: ${a.volume_ratio.toFixed(2)}× the 20-candle average${a.volume_ratio >= 2 ? " <b style='color:var(--amber)'>· unusual</b>" : ""}</div>` : ""}
+      ${p ? `<div class="pos"><span>Entry</span><b>${px(p.entry_price)}</b><span>Size</span><b>${p.qty}</b><span>Stop</span><b>${px(p.stop)}</b>
+             <span>Unrealised</span><b class="${p.unrealised >= 0 ? "pnlpos" : "pnlneg"}">${money(p.unrealised)}</b><span>Time in trade</span><b>${Math.floor(p.minutes / 60)}h ${p.minutes % 60}m</b></div>` : ""}
+      <div class="note" style="margin-top:6px">${a.last_eval_ts ? "Last check " + fmtTime(a.last_eval_ts) : ""}${a.next_eval_ts ? " · next " + fmtTime(a.next_eval_ts) : ""}</div>
+      <div class="controls" style="margin-top:10px">
+        ${a.status === "UNAVAILABLE" ? "" : `<button onclick="post('/api/agents/${a.base}/${a.status === "PAUSED" ? "resume" : "pause"}').then(load)">${a.status === "PAUSED" ? "Resume" : "Pause"}</button>`}
+        <button onclick="viewLog('${a.base}')">View log</button></div>`;
+    spark($("csp-" + a.base), a.sparkline, th.c);
+  });
+}
+function renderChat() {
+  (S.chat || []).forEach(m => {
+    const id = m.ts + m.agent + m.line; if (lastChatIds.has(id)) return; lastChatIds.add(id);
+    if (m.action !== "decision") addFeed({ agent: m.agent, line: m.line, ts: m.ts });
+  });
+}
+async function loadTrades() {
+  const rows = await (await fetch("/api/trades")).json();
+  if (!rows.length) return;
+  $("trades").innerHTML = rows.map(r => `<tr><td>${fmtTime(r.ts)}</td><td>${r.market}</td><td>${r.side}</td><td>${r.qty}</td><td>${px(r.price)}</td><td>${Number(r.fee).toFixed(2)}</td>
+    <td class="${r.pnl == null ? "" : r.pnl >= 0 ? "pnlpos" : "pnlneg"}">${r.pnl == null ? "" : (r.pnl >= 0 ? "+" : "") + Number(r.pnl).toFixed(2)}</td></tr>`).join("");
+}
+async function loadLog() {
+  const f = $("logFilter").value;
+  const rows = await (await fetch("/api/decisions?limit=200" + (f ? "&agent=" + f : ""))).json();
+  $("log").innerHTML = rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">No decisions yet. Agents decide when each ${S ? S.timeframe : ""} candle closes.</div>`;
+}
+async function viewLog(base) {
+  const rows = await (await fetch("/api/decisions?limit=300&agent=" + base)).json();
+  $("logT").textContent = base + " decision log";
+  $("logBody").innerHTML = rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">Nothing yet.</div>`;
+  logDlg.showModal();
+}
+function confirmAction(what) {
+  const txt = what === "kill"
+    ? ["Kill switch", "Pause all agents and cancel all open orders? Any open position will be left without its stop."]
+    : ["Close all positions", "Market-sell every open position now?"];
+  $("dlgT").textContent = txt[0]; $("dlgB").textContent = txt[1];
+  $("dlgGo").onclick = async () => { dlg.close(); toast(await post(what === "kill" ? "/api/kill" : "/api/close_all")); load(); };
+  dlg.showModal();
+}
+async function confirmLive() {
+  const r = await fetch("/api/live/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phrase: $("livePhrase").value }) });
+  const j = await r.json(); $("liveNote").textContent = j.message; $("livePhrase").value = "";
+}
+
+/* ---------- backtest ---------- */
+let btChart = null;
+async function runBacktest() {
+  $("btOut").textContent = "Running… this pulls candles from Coinbase and can take a minute the first time.";
+  await post("/api/backtest", { days: Number($("btDays").value) });
+  pollBacktest();
+}
+async function pollBacktest() {
+  const j = await (await fetch("/api/backtest")).json();
+  if (j.running) return setTimeout(pollBacktest, 2000);
+  if (j.error) { $("btOut").textContent = "Backtest failed: " + j.error; return; }
+  if (!j.result) return;
+  const r = j.result, rows = [...r.markets, r.desk];
+  const net = r.end_equity - r.start_equity;
+  $("btOut").innerHTML = `<b class="${net >= 0 ? "pnlpos" : "pnlneg"}">${net >= 0 ? "+" : "−"}${money(Math.abs(net))}</b> over ${r.days} days after ${money(r.desk.fees)} fees (${(r.fee_rate * 100).toFixed(2)}% per side).
+    ${r.desk.net_pnl < 0 ? '<span class="flag">Lost money after fees.</span>' : ""}
+    <table style="margin-top:8px"><thead><tr><th>Market</th><th>Trades</th><th>Win</th><th>PF</th><th>Max DD</th><th>Fees</th><th>Net</th></tr></thead><tbody>
+    ${rows.map(s => s.unavailable ? `<tr><td>${s.market}</td><td colspan="6" class="muted">unavailable</td></tr>` : `<tr><td>${s.market}</td><td>${s.trades}</td><td>${(s.win_rate * 100).toFixed(0)}%</td><td>${s.profit_factor == null ? "–" : s.profit_factor.toFixed(2)}</td><td>${s.max_drawdown.toFixed(2)}</td><td>${s.fees.toFixed(2)}</td>
+      <td class="${s.net_pnl >= 0 ? "pnlpos" : "pnlneg"}">${s.net_pnl.toFixed(2)}${s.trades && s.net_pnl < 0 ? " ⚠" : ""}</td></tr>`).join("")}</tbody></table>
+    ${(r.notes || []).map(n => `<div class="note">${escapeHtml(n)}</div>`).join("")}`;
+  if (window.LightweightCharts) {
+    $("btChart").innerHTML = "";
+    btChart = LightweightCharts.createChart($("btChart"), { height: 240, layout: { background: { color: "#ffffff" }, textColor: "#6b7486" }, grid: { vertLines: { color: "#f0f2f6" }, horzLines: { color: "#f0f2f6" } }, rightPriceScale: { borderColor: "#e3e8ef" }, timeScale: { borderColor: "#e3e8ef" } });
+    const s = btChart.addAreaSeries({ lineColor: "#2f6fed", topColor: "rgba(47,111,237,.25)", bottomColor: "rgba(47,111,237,0)", lineWidth: 2 });
+    s.setData(r.equity_curve.map(([t, v]) => ({ time: t, value: v })));
+    btChart.timeScale().fitContent();
+  }
+}
+
+/* ---------- data loop ---------- */
+function apply(state) {
+  if (!state || state.starting) return;
+  const first = !S; S = state;
+  if (first) { buildShip(); loadLog(); loadTrades(); pollBacktest(); setTimeout(chatter, 1500); }
+  renderTop(); renderAgents(); renderChat();
+}
+async function load() { try { apply(await (await fetch("/api/state")).json()); } catch (e) { } }
+function connect() {
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onmessage = e => apply(JSON.parse(e.data));
+  ws.onclose = () => { if (S) { S.connected = false; renderTop(); } setTimeout(connect, 3000); };
+}
+setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/London" }); }, 1000);
+setInterval(wander, 7000);
+setInterval(chatter, 9000);
+setInterval(() => { if (S) { loadTrades(); loadLog(); } }, 30000);
+load(); connect();
+</script>
+</body>
+</html>

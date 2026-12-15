@@ -165,11 +165,13 @@ def find_gaps(candles: list[Candle]) -> int:
     return sum((b.start - a.start) // CANDLE_SECONDS - 1 for a, b in zip(candles, candles[1:]))
 
 
-def resample(candles: list[Candle], factor: int) -> list[Candle]:
+def resample(candles: list[Candle], factor: int, now: float | None = None) -> list[Candle]:
     """Combine 15-minute candles into longer ones (factor 4 = 1 hour, 16 = 4 hours).
-    Buckets are aligned to UTC multiples of the new period; partial buckets are kept."""
+    Buckets are aligned to UTC multiples of the new period. If `now` is given,
+    a last bucket whose period has not ended yet is dropped (live use: only
+    closed candles). A bucket with missing 15m candles (no trades) is kept."""
     if factor <= 1:
-        return list(candles)
+        return [c for c in candles if now is None or c.close_time <= now]
     period = CANDLE_SECONDS * factor
     out: list[Candle] = []
     bucket: list[Candle] = []
@@ -180,9 +182,83 @@ def resample(candles: list[Candle], factor: int) -> list[Candle]:
         bucket.append(c)
     if bucket:
         out.append(_merge(bucket, period))
+    if now is not None and out and out[-1].start + period > now:
+        out.pop()
     return out
 
 
 def _merge(b: list[Candle], period: int) -> Candle:
     return Candle(b[0].start // period * period, b[0].open, max(c.high for c in b),
                   min(c.low for c in b), b[-1].close, sum(c.volume for c in b))
+
+
+@dataclass(frozen=True)
+class Quote:
+    bid: float
+    ask: float
+
+
+class LiveFeed:
+    """Closed 15-minute candles and best bid/ask for the live (paper) desk.
+
+    Keeps an in-memory window per product and only fetches what is new each cycle.
+    """
+
+    def __init__(self, md: MarketData, history_candles: int):
+        self.md = md
+        self.history_candles = history_candles
+        self._cache: dict[str, list[Candle]] = {}
+
+    async def product(self, product_id: str) -> ProductInfo | None:
+        return await self.md.product(product_id)
+
+    async def closed_15m(self, product_id: str, now: float) -> list[Candle]:
+        have = self._cache.get(product_id)
+        last_open = int(now) // CANDLE_SECONDS * CANDLE_SECONDS
+        if not have:
+            start = last_open - self.history_candles * CANDLE_SECONDS
+        else:
+            start = have[-1].start  # refetch the last one too, in case it was revised
+        fresh = await self.md.candles_range(product_id, start, last_open)
+        merged = {c.start: c for c in (have or [])}
+        merged.update({c.start: c for c in fresh if c.close_time <= now})
+        out = [merged[k] for k in sorted(merged)][-self.history_candles:]
+        self._cache[product_id] = out
+        return out
+
+    async def quote(self, product_id: str) -> Quote | None:
+        try:
+            d = await self.md._get("/product_book", {"product_id": product_id, "limit": 1})
+            book = d["pricebook"]
+            return Quote(float(book["bids"][0]["price"]), float(book["asks"][0]["price"]))
+        except Exception as e:  # noqa: BLE001 - a missing quote only skips this entry
+            log.warning("quote failed for %s: %s", product_id, e)
+            return None
+
+
+class ReplayFeed:
+    """Plays back stored candles as if they were arriving live (for testing the
+    agents end to end with a simulated clock). The 'quote' is the next candle's open."""
+
+    def __init__(self, candles: dict[str, list[Candle]], products: dict[str, ProductInfo]):
+        self.candles = candles
+        self.products = products
+        self._starts = {p: [c.start for c in cs] for p, cs in candles.items()}
+
+    async def product(self, product_id: str) -> ProductInfo | None:
+        return self.products.get(product_id)
+
+    async def closed_15m(self, product_id: str, now: float) -> list[Candle]:
+        import bisect
+        cs = self.candles.get(product_id, [])
+        i = bisect.bisect_right(self._starts.get(product_id, []), int(now) - CANDLE_SECONDS)
+        return cs[:i]
+
+    async def quote(self, product_id: str) -> Quote | None:
+        return None  # the desk falls back to the next candle's open via quote_at
+
+    def open_at(self, product_id: str, ts: int) -> float | None:
+        import bisect
+        starts = self._starts.get(product_id, [])
+        i = bisect.bisect_left(starts, ts)
+        return self.candles[product_id][i].open if i < len(starts) else None

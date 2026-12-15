@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -37,6 +38,20 @@ CREATE TABLE IF NOT EXISTS decisions (
     market TEXT NOT NULL,
     action TEXT NOT NULL,
     line TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS kv (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS positions (
+    market TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL,
+    qty TEXT NOT NULL,
+    entry_price REAL NOT NULL,
+    entry_ts INTEGER NOT NULL,
+    entry_fee REAL NOT NULL,
+    stop REAL NOT NULL,
+    stop_order_id TEXT
 );
 CREATE TABLE IF NOT EXISTS daily_equity (
     day TEXT PRIMARY KEY,          -- UK date, YYYY-MM-DD
@@ -104,3 +119,28 @@ class Database:
     def set_day_start_equity(self, day: str, equity: float) -> None:
         self.conn.execute("INSERT OR IGNORE INTO daily_equity VALUES (?,?)", (day, equity))
         self.conn.commit()
+
+    # ------------------------------------------------------------- key/value
+    def get_state(self, key: str) -> dict | None:
+        row = self.conn.execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def set_state(self, key: str, value: dict) -> None:
+        self.conn.execute("INSERT OR REPLACE INTO kv VALUES (?,?)", (key, json.dumps(value)))
+        self.conn.commit()
+
+    # -------------------------------------------------------------- positions
+    def save_position(self, market: str, product_id: str, qty: str, entry_price: float, entry_ts: int,
+                      entry_fee: float, stop: float, stop_order_id: str | None) -> None:
+        self.conn.execute(
+            "INSERT OR REPLACE INTO positions VALUES (?,?,?,?,?,?,?,?)",
+            (market, product_id, qty, entry_price, entry_ts, entry_fee, stop, stop_order_id),
+        )
+        self.conn.commit()
+
+    def delete_position(self, market: str) -> None:
+        self.conn.execute("DELETE FROM positions WHERE market=?", (market,))
+        self.conn.commit()
+
+    def positions(self) -> dict[str, sqlite3.Row]:
+        return {r["market"]: r for r in self.conn.execute("SELECT * FROM positions").fetchall()}

@@ -29,7 +29,7 @@ from pathlib import Path
 
 from app import risk
 from app.config import Config, load_config
-from app.data import MarketData, ProductInfo, find_gaps
+from app.data import MarketData, ProductInfo, find_gaps, resample
 from app.db import Database
 from app.strategy import (
     Candle,
@@ -302,10 +302,12 @@ def format_report(r: BacktestResult, quote: str) -> str:
 
 
 async def backtest_from_coinbase(cfg: Config, days: int, equity: float, fee_rate: float,
-                                 db: Database | None = None, params: StrategyParams | None = None) -> BacktestResult:
+                                 db: Database | None = None, params: StrategyParams | None = None,
+                                 candle_factor: int | None = None) -> BacktestResult:
+    factor = cfg.candle_factor if candle_factor is None else candle_factor
     md = MarketData(db=db)
     try:
-        warmup_days = 4  # 384 candles > 300 needed for EMA200 warm-up
+        warmup_days = 300 * factor * 900 // 86400 + 3  # >= 300 strategy candles for EMA200 warm-up
         products: dict[str, ProductInfo] = {}
         candles: dict[str, list[Candle]] = {}
         notes = []
@@ -321,15 +323,15 @@ async def backtest_from_coinbase(cfg: Config, days: int, equity: float, fee_rate
             gaps = find_gaps(cs)
             if gaps:
                 notes.append(f"{base}: {gaps} empty 15-minute slots (no trades), skipped")
-            candles[base] = cs
+            candles[base] = resample(cs, factor)
     finally:
         await md.close()
     all_starts = [c.start for cs in candles.values() for c in cs]
-    trade_from = max(all_starts) - days * 86400 + 900 if all_starts else None
+    trade_from = (max(all_starts) // 86400 * 86400) - days * 86400 if all_starts else None
     r = run_backtest(
         candles, products, params or cfg.strategy, equity, fee_rate, cfg.risk_pct, cfg.max_alloc_pct,
         cfg.max_open_positions, cfg.daily_loss_limit_pct, cfg.daily_loss_limit_fixed,
-        cfg.paper_slippage_pct, trade_from_ts=trade_from,
+        cfg.paper_slippage_pct, trade_from_ts=trade_from, candle_seconds=900 * factor,
     )
     r.days = days
     r.notes = notes

@@ -19,6 +19,7 @@ from app.strategy import StrategyParams
 ROOT = Path(__file__).resolve().parent.parent
 LIVE_CONFIRM_PHRASE = "I UNDERSTAND THIS USES REAL MONEY"
 ALLOWED_QUOTES = ("GBP", "USDC")
+TIMEFRAMES = {"15m": 1, "1h": 4, "4h": 16}
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,8 @@ class Config:
     rsi_trigger: float = 45.0
     atr_stop_mult: float = 2.0
     session_filter: bool = False
+    require_close_above_ema50: bool = False
+    exit_rule: str = "close_below_ema50"
     fee_rate_taker: float = 0.006
     slippage_guard_pct: float = 0.005
     paper_slippage_pct: float = 0.0005
@@ -49,7 +52,14 @@ class Config:
             rsi_trigger=self.rsi_trigger,
             atr_stop_mult=self.atr_stop_mult,
             session_filter=self.session_filter,
+            require_close_above_ema50=self.require_close_above_ema50,
+            exit_rule=self.exit_rule,
         )
+
+    @property
+    def candle_factor(self) -> int:
+        """Strategy candle length in 15-minute candles."""
+        return TIMEFRAMES[self.timeframe]
 
     def product_id(self, base: str) -> str:
         return f"{base}-{self.quote}"
@@ -63,6 +73,10 @@ def _validate(raw: dict[str, Any]) -> None:
     quote = str(raw.get("quote", "GBP")).upper()
     if quote not in ALLOWED_QUOTES:
         raise ValueError(f"quote must be one of {ALLOWED_QUOTES}, got {quote}")
+    if str(raw.get("timeframe", "15m")) not in TIMEFRAMES:
+        raise ValueError(f"timeframe must be one of {list(TIMEFRAMES)}")
+    if raw.get("exit_rule", "close_below_ema50") not in ("close_below_ema50", "ema20_below_ema50"):
+        raise ValueError("exit_rule must be close_below_ema50 or ema20_below_ema50")
     for key in ("risk_pct", "max_alloc_pct", "fee_rate_taker", "slippage_guard_pct"):
         if key in raw and not (0 <= float(raw[key]) < 1):
             raise ValueError(f"{key} must be a fraction between 0 and 1")

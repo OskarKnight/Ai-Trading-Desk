@@ -164,26 +164,26 @@ def evaluate_entry(
     close_time = int(ind.start[t]) + ind.candle_seconds
     d = EntryDecision(index=t, candle_close_time=close_time)
 
-    close, e20, e50, e200 = ind.close[t], ind.ema20[t], ind.ema50[t], ind.ema200[t]
-    adx_now = ind.adx14[t]
-    adx_prev = ind.adx14[t - 1] if t >= 1 else math.nan
-    rsi_now = ind.rsi14[t]
-    rsi_prev = ind.rsi14[t - 1] if t >= 1 else math.nan
+    close, e20, e50, e200 = (float(x) for x in (ind.close[t], ind.ema20[t], ind.ema50[t], ind.ema200[t]))
+    adx_now = float(ind.adx14[t])
+    adx_prev = float(ind.adx14[t - 1]) if t >= 1 else math.nan
+    rsi_now = float(ind.rsi14[t])
+    rsi_prev = float(ind.rsi14[t - 1]) if t >= 1 else math.nan
 
-    c1 = _ok(e200) and close > e200
+    c1 = bool(_ok(e200) and close > e200)
     d.conditions.append(
         Condition("trend", "close > EMA200", c1, f"close {_fmt(close)} vs EMA200 {_fmt(e200)}")
     )
     if params.require_close_above_ema50:
-        ok50 = _ok(e50) and close > e50
+        ok50 = bool(_ok(e50) and close > e50)
         d.conditions.append(
             Condition("above_ema50", "close > EMA50", ok50, f"close {_fmt(close)} vs EMA50 {_fmt(e50)}")
         )
-    c2 = _ok(e20) and _ok(e50) and e20 > e50
+    c2 = bool(_ok(e20) and _ok(e50) and e20 > e50)
     d.conditions.append(
         Condition("ema_stack", "EMA20 > EMA50", c2, f"EMA20 {_fmt(e20)} vs EMA50 {_fmt(e50)}")
     )
-    c3 = _ok(adx_now) and adx_now > params.adx_threshold
+    c3 = bool(_ok(adx_now) and adx_now > params.adx_threshold)
     d.conditions.append(
         Condition(
             "adx_level",
@@ -192,11 +192,11 @@ def evaluate_entry(
             f"ADX {adx_now:.1f}" + ("" if c3 else f" (needs >{params.adx_threshold:g})"),
         )
     )
-    c4 = _ok(adx_now) and _ok(adx_prev) and adx_now > adx_prev
+    c4 = bool(_ok(adx_now) and _ok(adx_prev) and adx_now > adx_prev)
     d.conditions.append(
         Condition("adx_rising", "ADX rising", c4, f"ADX {adx_prev:.1f} -> {adx_now:.1f}")
     )
-    c5 = (
+    c5 = bool(
         _ok(rsi_now)
         and _ok(rsi_prev)
         and rsi_prev <= params.rsi_trigger
