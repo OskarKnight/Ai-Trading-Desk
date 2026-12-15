@@ -135,10 +135,12 @@ def run_backtest(
     daily_loss_fixed: float | None = None,
     slippage: float = 0.0005,
     trade_from_ts: int | None = None,
+    trade_until_ts: int | None = None,
+    candle_seconds: int = 900,
 ) -> BacktestResult:
     """Simulate the whole desk. `candles` should include warm-up history; trading
     starts at `trade_from_ts` (default: once every indicator has warmed up)."""
-    inds = {m: compute_indicators(cs) for m, cs in candles.items() if cs}
+    inds = {m: compute_indicators(cs, candle_seconds) for m, cs in candles.items() if cs}
     index = {m: {int(ts): i for i, ts in enumerate(ind.start)} for m, ind in inds.items()}
     all_ts = sorted({ts for idx in index.values() for ts in idx})
 
@@ -164,6 +166,8 @@ def run_backtest(
         pnl = p.qty * (price - p.entry_price) - p.entry_fee - fee
         trips.append(RoundTrip(m, p.entry_ts, ts, p.qty, p.entry_price, price, p.entry_fee + fee, pnl, reason))
 
+    if trade_until_ts is not None:
+        all_ts = [t for t in all_ts if t < trade_until_ts]
     for ts in all_ts:
         d = risk.uk_day(ts)
         if d != day:
@@ -224,7 +228,7 @@ def run_backtest(
             if trade_from_ts is not None and ts < trade_from_ts:
                 continue
             if m in positions:
-                if not positions[m].triggered and should_exit(ind, i):
+                if not positions[m].triggered and should_exit(ind, i, params):
                     pending_exit.add(m)
                 continue
             if m in pending_entry:

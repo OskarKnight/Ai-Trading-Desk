@@ -163,3 +163,26 @@ class MarketData:
 def find_gaps(candles: list[Candle]) -> int:
     """Number of missing 15-minute slots (Coinbase omits candles with no trades)."""
     return sum((b.start - a.start) // CANDLE_SECONDS - 1 for a, b in zip(candles, candles[1:]))
+
+
+def resample(candles: list[Candle], factor: int) -> list[Candle]:
+    """Combine 15-minute candles into longer ones (factor 4 = 1 hour, 16 = 4 hours).
+    Buckets are aligned to UTC multiples of the new period; partial buckets are kept."""
+    if factor <= 1:
+        return list(candles)
+    period = CANDLE_SECONDS * factor
+    out: list[Candle] = []
+    bucket: list[Candle] = []
+    for c in candles:
+        if bucket and c.start // period != bucket[0].start // period:
+            out.append(_merge(bucket, period))
+            bucket = []
+        bucket.append(c)
+    if bucket:
+        out.append(_merge(bucket, period))
+    return out
+
+
+def _merge(b: list[Candle], period: int) -> Candle:
+    return Candle(b[0].start // period * period, b[0].open, max(c.high for c in b),
+                  min(c.low for c in b), b[-1].close, sum(c.volume for c in b))

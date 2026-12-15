@@ -45,6 +45,9 @@ class StrategyParams:
     session_filter: bool = False
     session_start: time = time(8, 0)
     session_end: time = time(17, 0)
+    # Variant switches (off = the original brief's rules)
+    require_close_above_ema50: bool = False
+    exit_rule: str = "close_below_ema50"  # or "ema20_below_ema50"
 
 
 @dataclass(frozen=True)
@@ -76,12 +79,13 @@ class Indicators:
     rsi14: np.ndarray
     atr14: np.ndarray
     adx14: np.ndarray
+    candle_seconds: int = CANDLE_SECONDS
 
     def __len__(self) -> int:
         return int(self.close.shape[0])
 
 
-def compute_indicators(candles: Sequence[Candle]) -> Indicators:
+def compute_indicators(candles: Sequence[Candle], candle_seconds: int = CANDLE_SECONDS) -> Indicators:
     start = np.array([c.start for c in candles], dtype=np.int64)
     o = np.array([c.open for c in candles], dtype=np.float64)
     h = np.array([c.high for c in candles], dtype=np.float64)
@@ -99,6 +103,7 @@ def compute_indicators(candles: Sequence[Candle]) -> Indicators:
         rsi14=indicators.rsi(c, 14),
         atr14=indicators.atr(h, l, c, 14),
         adx14=indicators.adx(h, l, c, 14),
+        candle_seconds=candle_seconds,
     )
 
 
@@ -156,7 +161,7 @@ def evaluate_entry(
     """Check every entry condition on closed candle index t."""
     if t < 0:
         t += len(ind)
-    close_time = int(ind.start[t]) + CANDLE_SECONDS
+    close_time = int(ind.start[t]) + ind.candle_seconds
     d = EntryDecision(index=t, candle_close_time=close_time)
 
     close, e20, e50, e200 = ind.close[t], ind.ema20[t], ind.ema50[t], ind.ema200[t]
@@ -169,6 +174,11 @@ def evaluate_entry(
     d.conditions.append(
         Condition("trend", "close > EMA200", c1, f"close {_fmt(close)} vs EMA200 {_fmt(e200)}")
     )
+    if params.require_close_above_ema50:
+        ok50 = _ok(e50) and close > e50
+        d.conditions.append(
+            Condition("above_ema50", "close > EMA50", ok50, f"close {_fmt(close)} vs EMA50 {_fmt(e50)}")
+        )
     c2 = _ok(e20) and _ok(e50) and e20 > e50
     d.conditions.append(
         Condition("ema_stack", "EMA20 > EMA50", c2, f"EMA20 {_fmt(e20)} vs EMA50 {_fmt(e50)}")
@@ -234,9 +244,12 @@ def should_enter(
     return evaluate_entry(ind, t, params, has_position, desk_ok).enter
 
 
-def should_exit(ind: Indicators, t: int) -> bool:
-    """Rule exit on closed candle t: close < EMA50."""
+def should_exit(ind: Indicators, t: int, params: StrategyParams | None = None) -> bool:
+    """Rule exit on closed candle t. Default (the brief): close < EMA50.
+    Variant "ema20_below_ema50": EMA20 crosses under EMA50 (slower exit)."""
     e50 = ind.ema50[t]
+    if params is not None and params.exit_rule == "ema20_below_ema50":
+        return _ok(e50) and _ok(ind.ema20[t]) and bool(ind.ema20[t] < e50)
     return _ok(e50) and bool(ind.close[t] < e50)
 
 
