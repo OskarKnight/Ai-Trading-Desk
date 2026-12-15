@@ -1,0 +1,17 @@
+Backtest: 90 days, start equity £50.00, taker fee 0.60% per side
+
+Market  Trades   Win%   AvgWin  AvgLoss    PF    MaxDD    Gross    Fees      Net     B&H
+BTC          5     0%     0.00    -0.14  0.00     0.68    -0.09    0.59    -0.68  -38.6%  << LOSES MONEY AFTER FEES
+ETH          2     0%     0.00    -0.16  0.00     0.32    -0.08    0.24    -0.32  -39.5%  << LOSES MONEY AFTER FEES
+SOL          4     0%     0.00    -0.16  0.00     0.64    -0.17    0.47    -0.64  -41.0%  << LOSES MONEY AFTER FEES
+XRP      UNAVAILABLE: no data
+ADA          2     0%     0.00    -0.14  0.00     0.29    -0.06    0.23    -0.29  -35.4%  << LOSES MONEY AFTER FEES
+LINK         3     0%     0.00    -0.15  0.00     0.45    -0.10    0.35    -0.45  -33.0%  << LOSES MONEY AFTER FEES
+DESK        16     0%     0.00    -0.15  0.00     2.38    -0.50    1.87    -2.38          << LOSES MONEY AFTER FEES
+
+Desk end equity £47.62 (-4.75%) after £1.87 fees.
+VERDICT: the strategy LOST money after fees over this period.
+ETH: 1 empty 15-minute slots (no trades), skipped
+XRP: XRP-GBP UNAVAILABLE (not listed)
+ADA: 900 empty 15-minute slots (no trades), skipped
+LINK: 3317 empty 15-minute slots (no trades), skipped

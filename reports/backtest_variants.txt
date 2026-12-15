@@ -1,0 +1,6 @@
+GBP 90d fee 0.000: trades 16 win 6% PF 0.006092751200793351 net -0.51 fees 0.00 end 49.49 | BTC:5t/-0.10 ETH:2t/-0.08 SOL:4t/-0.17 XRP:0t/+0.00 ADA:2t/-0.06 LINK:3t/-0.10 | ['XRP: XRP-GBP UNAVAILABLE (not listed)']
+GBP 365d fee 0.006: trades 103 win 2% PF 0.0322218633279728 net -12.69 fees 10.71 end 37.31 | BTC:30t/-3.49 ETH:22t/-2.77 SOL:20t/-2.65 XRP:0t/+0.00 ADA:11t/-1.44 LINK:20t/-2.33 | ['XRP: XRP-GBP UNAVAILABLE (not listed)']
+GBP 365d fee 0.000: trades 103 win 11% PF 0.2852892634941624 net -2.24 fees 0.00 end 47.76 | BTC:30t/-0.39 ETH:22t/-0.48 SOL:20t/-0.68 XRP:0t/+0.00 ADA:11t/-0.38 LINK:20t/-0.30 | ['XRP: XRP-GBP UNAVAILABLE (not listed)']
+USDC 90d fee 0.006: trades 23 win 0% PF 0.0 net -2.99 fees 2.68 end 47.01 | BTC:6t/-0.78 ETH:3t/-0.31 SOL:2t/-0.28 XRP:2t/-0.31 ADA:5t/-0.66 LINK:5t/-0.65 | []
+USDC 365d fee 0.006: trades 121 win 2% PF 0.03453728434346889 net -14.52 fees 12.27 end 35.48 | BTC:23t/-2.19 ETH:20t/-2.66 SOL:19t/-2.41 XRP:18t/-2.41 ADA:15t/-1.89 LINK:26t/-2.96 | []
+USDC 365d fee 0.000: trades 121 win 9% PF 0.3133344236784261 net -2.59 fees 0.00 end 47.41 | BTC:23t/+0.08 ETH:20t/-0.65 SOL:19t/-0.56 XRP:18t/-0.66 ADA:15t/-0.44 LINK:26t/-0.36 | []
