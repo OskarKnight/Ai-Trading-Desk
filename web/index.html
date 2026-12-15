@@ -6,132 +6,142 @@
 <title>Starship trading desk</title>
 <meta name="claude:search" content="A crypto paper-trading dashboard styled as a white spaceship, with a command hub and a themed room for each of six coin agents. Click an agent to see its price chart, indicators, entry checklist and log. Includes trade history, a decision log and backtest results.">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #eef2f7; --hull: #ffffff; --panel: #ffffff; --line: #dfe5ee; --ink: #1d2433; --muted: #6b7486;
-    --green: #12a150; --red: #e5484d; --blue: #2f6fed; --amber: #d98b00; --shadow: 0 6px 24px rgba(30, 50, 90, .08);
-    --radius: 18px;
+    color-scheme: dark;
+    --bg: #07061a; --hull: #0d0b26; --panel: #110e2e; --line: #2a2660; --ink: #eef0ff; --muted: #9a9cc4;
+    --green: #3dff8a; --red: #ff4d6d; --blue: #4fa3ff; --amber: #ffc53d; --shadow: 0 0 0 1px #1d1a48, 0 12px 40px rgba(0,0,0,.45);
+    --radius: 16px; --pix: "Press Start 2P", ui-monospace, monospace;
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink);
-         background: radial-gradient(1200px 600px at 50% -200px, #ffffff 0%, var(--bg) 60%); }
-  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 6px 12px; color: var(--ink); }
-  button:hover { border-color: #b9c4d6; }
-  button.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
-  button.danger.ghost { background: #fff; color: var(--red); }
-  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; font: 14px/1.5 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); overflow-x: clip;
+         background: radial-gradient(1000px 500px at 50% -150px, #1b1650 0%, var(--bg) 65%) fixed; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(#ffffff22 1px, transparent 1px); background-size: 3px 3px; opacity: .25; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #17143b; padding: 8px 14px; color: var(--ink); min-height: 38px; }
+  button:hover { border-color: #5b55b8; box-shadow: 0 0 12px #5b55b855; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  button.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; box-shadow: 0 0 16px #ff4d6d66; }
+  button.danger.ghost { background: transparent; color: var(--red); }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #05051a; font-weight: 700; }
+  a { color: inherit; }
   .wrap { max-width: 1320px; margin: 0 auto; padding: 16px 20px 60px; }
+  .pix { font-family: var(--pix); letter-spacing: 1px; }
 
-  /* top bar */
-  .top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); background: rgba(255,255,255,.85); border-bottom: 1px solid var(--line); }
+  .top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); background: rgba(9,8,30,.85); border-bottom: 1px solid var(--line); }
   .top .wrap { display: flex; gap: 22px; align-items: center; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-  .brand { font-weight: 800; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; }
-  .brand .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #cfe0ff, #fff); border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; }
-  .badge { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; letter-spacing: .5px; }
-  .badge.paper { background: #e6efff; color: var(--blue); }
+  .brand { font-family: var(--pix); font-size: 12px; display: flex; align-items: center; gap: 10px; color: #fff; text-shadow: 0 0 10px #7c6cff; }
+  .brand .logo { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #7c6cff; box-shadow: 0 0 12px #7c6cff; display: grid; place-items: center; font-size: 12px; }
+  .badge { padding: 5px 10px; border-radius: 6px; font-family: var(--pix); font-size: 9px; }
+  .badge.paper { color: var(--blue); border: 1px solid var(--blue); box-shadow: 0 0 10px #4fa3ff55; }
   .badge.live { background: var(--red); color: #fff; }
   .stat { display: flex; flex-direction: column; }
-  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
-  .stat .v { font-weight: 700; font-size: 16px; }
-  .meter { width: 140px; height: 8px; border-radius: 99px; background: #edf0f5; overflow: hidden; margin-top: 4px; }
-  .meter > div { height: 100%; background: var(--green); transition: width .5s; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--green); }
+  .stat .k { font-family: var(--pix); font-size: 7px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
+  .stat .v { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .meter { width: 140px; height: 6px; border-radius: 99px; background: #221f4d; overflow: hidden; margin-top: 4px; }
+  .meter > div { height: 100%; background: var(--green); box-shadow: 0 0 8px currentColor; transition: width .5s; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--green); box-shadow: 0 0 8px currentColor; }
   .spacer { flex: 1; }
 
-  .banner { border-radius: 14px; padding: 10px 14px; margin: 12px 0 0; font-weight: 600; }
-  .banner.red { background: #ffe9ea; color: #a1161b; border: 1px solid #ffc9cb; }
-  .banner.amber { background: #fff6e0; color: #7a5200; border: 1px solid #ffe2a3; }
-  .banner.blue { background: #eaf1ff; color: #23479e; border: 1px solid #cfdcff; }
+  .banner { border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; font-weight: 600; }
+  .banner.red { background: #3a0c1c; color: #ffb3c1; border: 1px solid var(--red); box-shadow: 0 0 14px #ff4d6d44; }
+  .banner.amber { background: #2e2408; color: #ffe08a; border: 1px solid #6b5412; }
+  .banner.blue { background: #0d1d3d; color: #b9d8ff; border: 1px solid #23457a; }
 
-  h2 { font-size: 15px; margin: 0 0 10px; letter-spacing: .2px; }
+  h2 { font-family: var(--pix); font-size: 11px; margin: 0 0 12px; letter-spacing: 2px; color: #fff; }
+  h3, h4 { font-family: var(--pix); font-size: 11px; letter-spacing: 1px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
 
-  /* ship */
-  .shipgrid { display: grid; grid-template-columns: 1fr 320px; gap: 16px; margin-top: 16px; }
-  .ship { position: relative; height: 560px; border-radius: 28px; overflow: hidden;
-          background: linear-gradient(180deg, #fbfcfe, #f1f4f9); border: 1px solid var(--line); box-shadow: var(--shadow); }
-  .ship::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#dbe3ee 1px, transparent 1px); background-size: 22px 22px; opacity: .55; }
-  .corridor { position: absolute; background: linear-gradient(90deg, #e7ecf3, #f6f8fb); border: 1px solid #dde3ec; border-radius: 12px; }
-  .corridor::after { content: ""; position: absolute; inset: 45% 10px auto 10px; height: 2px; background: repeating-linear-gradient(90deg, #c9d3e1 0 10px, transparent 10px 20px); }
-  .corridor.v::after { inset: 10px auto 10px 45%; width: 2px; height: auto; background: repeating-linear-gradient(180deg, #c9d3e1 0 10px, transparent 10px 20px); }
-  .hub { position: absolute; left: 50%; top: 50%; width: 200px; height: 92px; transform: translate(-50%, -50%); border-radius: 50px;
-         background: radial-gradient(circle at 50% 30%, #ffffff, #eef3fa); border: 2px solid #d5deea; box-shadow: inset 0 0 0 8px #f7f9fc, 0 10px 30px rgba(40,70,120,.10);
-         display: grid; place-items: center; text-align: center; z-index: 2; }
-  .hub .t { font-weight: 800; font-size: 13px; letter-spacing: 1.5px; color: #5b6b85; }
-  .hub .s { font-size: 11px; color: var(--muted); }
-  .room { position: absolute; width: 27%; height: 37%; border-radius: 22px; background: #fff; border: 2px solid var(--c, #ccd);
-          box-shadow: 0 8px 22px rgba(40,70,120,.08); overflow: hidden; cursor: pointer; transition: transform .2s; }
-  .room:hover { transform: translateY(-2px); }
-  .room .deco { position: absolute; inset: 0; opacity: .14; background: var(--pattern); }
-  .room .hdr { position: absolute; left: 12px; top: 10px; right: 12px; display: flex; align-items: center; gap: 8px; }
-  .tick { font-weight: 800; font-size: 12px; color: #fff; background: var(--c); border-radius: 8px; padding: 2px 7px; }
-  .room .name { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .room .st { margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: #eef1f6; color: #55607a; }
-  .st.IN { background: #e2f7ea; color: #0b7a3b; } .st.PAUSED { background: #fff1d6; color: #7a5200; }
-  .st.UNAVAILABLE, .st.ERROR { background: #ffe9ea; color: #a1161b; }
-  .room .console { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 64%; height: 30px; border-radius: 10px;
-                   background: linear-gradient(180deg, #f6f8fb, #e9eef5); border: 1px solid #d9e0ea; display: flex; align-items: center; justify-content: center; gap: 6px;
-                   font-size: 11px; color: #56627a; font-variant-numeric: tabular-nums; }
-  .room .px { position: absolute; left: 12px; top: 38px; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
-  .room .spark { position: absolute; left: 12px; top: 64px; width: calc(100% - 24px); height: 34px; }
-  .room.off { filter: grayscale(1); opacity: .6; }
-  .room.off::after { content: "OFFLINE"; position: absolute; left: 50%; top: 58%; transform: translate(-50%,-50%) rotate(-8deg); font-weight: 900; letter-spacing: 3px; color: #a1161b; border: 2px solid #a1161b; padding: 2px 8px; border-radius: 6px; }
-  .agent { cursor: pointer; }
-  .agent:hover { transform: scale(1.12); }
-  .ind { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
-  .ind div { background: #f5f7fb; border-radius: 10px; padding: 6px 8px; font-size: 12px; }
-  .ind b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
-  .snapbar { background: #1d2433; color: #fff; text-align: center; padding: 6px 10px; font-size: 13px; }
-  .agent { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #fff; border: 3px solid var(--c);
-           display: grid; place-items: center; font-weight: 800; font-size: 10px; color: var(--c); box-shadow: 0 4px 10px rgba(30,50,90,.18);
-           transition: left 2.6s ease-in-out, top 2.6s ease-in-out; z-index: 5; }
-  .agent .eye { position: absolute; top: -7px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
-  .agent.focus .eye { animation: blink 1.2s infinite; }
-  @keyframes blink { 50% { opacity: .25; } }
-  .bubble { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; background: #fff; color: var(--ink);
-            border: 1px solid var(--line); border-radius: 12px; padding: 6px 9px; font-size: 11.5px; font-weight: 500; box-shadow: var(--shadow); line-height: 1.3; }
-  .bubble::after { content: ""; position: absolute; bottom: -6px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .shipgrid { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 16px; margin-top: 16px; }
+  .ship { position: relative; height: 580px; border-radius: 22px; overflow: hidden; background: #090725; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .ship::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#3a3580 1px, transparent 1px); background-size: 24px 24px; opacity: .5; }
+  .corridor { position: absolute; background: #0f0c2e; border: 1px solid #2e2a6e; border-radius: 6px; }
+  .corridor::after { content: ""; position: absolute; inset: 45% 10px auto 10px; height: 2px; background: repeating-linear-gradient(90deg, #4b44a8 0 8px, transparent 8px 18px); }
+  .corridor.v::after { inset: 8px auto 8px 45%; width: 2px; height: auto; background: repeating-linear-gradient(180deg, #4b44a8 0 8px, transparent 8px 18px); }
+  .hub { position: absolute; left: 50%; top: 50%; width: 210px; height: 64px; transform: translate(-50%, -50%); border-radius: 12px; z-index: 2;
+         background: #120f35; border: 2px solid #b48cff; box-shadow: 0 0 18px #b48cff88, inset 0 0 18px #b48cff33; display: grid; place-items: center; text-align: center; }
+  .hub .t { font-family: var(--pix); font-size: 10px; color: #e6d9ff; text-shadow: 0 0 8px #b48cff; }
+  .hub .s { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .room { position: absolute; width: 27%; height: 37%; border-radius: 10px; background: #0c0a2a; border: 3px solid var(--c, #ccd);
+          box-shadow: 0 0 14px var(--c), inset 0 0 22px color-mix(in srgb, var(--c) 25%, transparent); overflow: hidden; cursor: pointer; transition: transform .2s; }
+  .room:hover { transform: translateY(-2px); box-shadow: 0 0 26px var(--c), inset 0 0 22px color-mix(in srgb, var(--c) 35%, transparent); }
+  .room .prop { position: absolute; right: 8px; bottom: 34px; width: 46%; height: 52%; opacity: .95; filter: drop-shadow(0 0 4px var(--c)); }
+  .room .hdr { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; align-items: center; gap: 8px; }
+  .tick { font-family: var(--pix); font-size: 8px; color: #05051a; background: var(--c); border-radius: 4px; padding: 4px 6px; box-shadow: 0 0 8px var(--c); }
+  .room .name { font-family: var(--pix); font-size: 8px; color: var(--c); text-shadow: 0 0 6px var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st { margin-left: auto; font-family: var(--pix); font-size: 6px; padding: 4px 6px; border-radius: 4px; background: #1b1846; color: #b9bbe6; white-space: nowrap; }
+  .st.IN { background: #0b3b25; color: var(--green); } .st.PAUSED { background: #3b2c06; color: var(--amber); }
+  .st.UNAVAILABLE, .st.ERROR { background: #3a0c1c; color: #ff8fa3; }
+  .room .console { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 22px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+                   display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 7px; color: var(--c); background: #0a0822; }
+  .room .px { position: absolute; left: 10px; top: 36px; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; color: #fff; }
+  .room .spark { position: absolute; left: 10px; top: 62px; width: 48%; height: 30px; }
+  .room.off { opacity: .45; } .room.off .prop { filter: grayscale(1); }
+  .room.off::after { content: "OFFLINE"; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-8deg); font-family: var(--pix); font-size: 10px; color: var(--red); border: 2px solid var(--red); padding: 4px 8px; text-shadow: 0 0 6px var(--red); }
+  .agent { position: absolute; width: 40px; height: 52px; margin: -40px 0 0 -20px; cursor: pointer; z-index: 5;
+           transition: left 2.6s steps(14), top 2.6s steps(14); filter: drop-shadow(0 0 5px var(--c)); }
+  .agent svg { width: 40px; height: 48px; image-rendering: pixelated; }
+  .agent .nm { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); font-family: var(--pix); font-size: 6px; color: var(--c); white-space: nowrap; text-shadow: 0 0 4px var(--c); }
+  .agent:hover { transform: scale(1.15); }
+  .agent.walk svg { animation: bob .35s steps(2) infinite; }
+  @keyframes bob { 50% { transform: translateY(-2px); } }
+  .bubble { position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; background: #f4f2ff; color: #10102a;
+            border: 2px solid var(--c); border-radius: 6px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; line-height: 1.3; z-index: 9; }
+  .bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--c); border-bottom: 0; }
 
-  .comms { display: flex; flex-direction: column; height: 560px; }
+  .comms { display: flex; flex-direction: column; height: 580px; }
+  .crew { display: grid; gap: 6px; margin-bottom: 14px; }
+  .crew div { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .crew i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+  .crew b { font-family: var(--pix); font-size: 8px; color: var(--c); text-shadow: 0 0 6px var(--c); }
+  .crew span { color: var(--muted); }
   .comms .feed { overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
   .msg { display: flex; gap: 8px; align-items: flex-start; }
-  .msg .av { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 8px; font-weight: 800; color: #fff; background: var(--c); }
-  .msg .b { background: #f5f7fb; border-radius: 12px; padding: 6px 10px; font-size: 12.5px; }
+  .msg .av { flex: 0 0 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-family: var(--pix); font-size: 5px; color: #05051a; background: var(--c); box-shadow: 0 0 6px var(--c); }
+  .msg .b { background: #191540; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
   .msg .tm { font-size: 10px; color: var(--muted); }
   .note { font-size: 12px; color: var(--muted); }
 
-  /* agent cards */
-  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
-  .acard { border-top: 5px solid var(--c); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin-top: 16px; }
+  .acard { border: 2px solid var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 50%, transparent); }
   .acard .row { display: flex; align-items: center; gap: 8px; }
-  .acard .price { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .price { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .conds { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 4px; }
   .conds li { display: flex; gap: 8px; font-size: 12.5px; }
   .conds .ok { color: var(--green); font-weight: 800; } .conds .no { color: var(--red); font-weight: 800; }
   .conds .d { color: var(--muted); margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
-  .pos { background: #f3faf6; border: 1px solid #d3efdd; border-radius: 12px; padding: 8px 10px; font-size: 12.5px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+  .pos { background: #0b2a1d; border: 1px solid #1f6b45; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
   .muted { color: var(--muted); }
 
-  .panels { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 16px; }
+  .panels { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 16px; margin-top: 16px; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #edf0f5; }
-  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #221f4d; }
+  th { color: var(--muted); font-family: var(--pix); font-weight: 400; font-size: 7px; letter-spacing: 1px; }
   .pnlpos { color: var(--green); font-weight: 700; } .pnlneg { color: var(--red); font-weight: 700; }
   .log { max-height: 320px; overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .log div { padding: 4px 0; border-bottom: 1px dashed #edf0f5; }
+  .log div { padding: 4px 0; border-bottom: 1px dashed #221f4d; }
   .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  input, select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  input, select { font: inherit; font-size: 16px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0c0a24; color: var(--ink); }
   #btChart { height: 240px; margin-top: 10px; }
   .flag { color: var(--red); font-weight: 700; }
-  dialog { border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 20px; max-width: 420px; }
-  dialog::backdrop { background: rgba(20,30,50,.35); }
-  @media (max-width: 1100px) { .shipgrid, .panels { grid-template-columns: 1fr; } .cards { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 700px) { .cards { grid-template-columns: 1fr; } .ship { height: 760px; } }
+  dialog { background: var(--panel); color: var(--ink); border: 2px solid var(--c, var(--line)); border-radius: 14px; box-shadow: 0 0 30px color-mix(in srgb, var(--c, #7c6cff) 50%, transparent); padding: 20px; max-width: 420px; }
+  dialog::backdrop { background: rgba(3,2,15,.7); }
+  .ind { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 10px 0; }
+  .ind div { background: #191540; border-radius: 8px; padding: 6px 8px; font-size: 12px; color: var(--muted); }
+  .ind b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .snapbar { background: #b48cff; color: #0a0820; text-align: center; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+  .hero { display: flex; gap: 14px; align-items: center; }
+  .hero svg { width: 60px; height: 72px; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--c)); flex: none; }
+  @media (max-width: 1100px) { .shipgrid, .panels { grid-template-columns: minmax(0,1fr); } .cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 700px) { .cards { grid-template-columns: minmax(0,1fr); } .ship { height: 760px; } .room .prop { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .agent { transition: none; } .agent.walk svg { animation: none; } }
 </style>
+
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <div class="brand"><div class="logo">✦</div> Starship Trading Desk</div>
+  <div class="brand"><div class="logo">✦</div> STARSHIP DESK</div>
   <span id="mode" class="badge paper">PAPER</span>
   <div class="stat"><span class="k">Equity</span><span class="v" id="equity">…</span></div>
   <div class="stat"><span class="k">Today vs daily limit</span><span class="v" id="pnl">…</span><div class="meter"><div id="meter" style="width:0%"></div></div></div>
@@ -150,6 +160,8 @@
       <div class="hub"><div><div class="t">COMMAND HUB</div><div class="s" id="hubsub">Agents meet here between checks</div></div></div>
     </div>
     <div class="card comms">
+      <h2>The crew</h2>
+      <div class="crew" id="crew"></div>
       <h2>Crew comms</h2>
       <div class="note" style="margin-bottom:8px">What the agents are saying, based on their real indicator readings. No news feed is connected, so they only talk about price and volume.</div>
       <div class="feed" id="feed"></div>
@@ -203,14 +215,40 @@
 
 <script>
 const THEMES = {
-  BTC:  { c: "#f7931a", room: "The Vault",        pattern: "repeating-linear-gradient(45deg,#f7931a 0 6px,transparent 6px 18px)", vibe: "Old-school. Wants a proper trend before moving." },
-  ETH:  { c: "#627eea", room: "Observatory",      pattern: "radial-gradient(circle at 30% 40%,#627eea 0 3px,transparent 4px) 0 0/26px 26px", vibe: "Thoughtful, checks every number twice." },
-  SOL:  { c: "#9945ff", room: "Solar Lab",        pattern: "linear-gradient(135deg,#9945ff,#14f195)", vibe: "Fast talker, but the rules keep it honest." },
-  XRP:  { c: "#25a1c4", room: "Comms Bridge",     pattern: "repeating-linear-gradient(0deg,#25a1c4 0 2px,transparent 2px 12px)", vibe: "Always on the radio." },
-  ADA:  { c: "#0033ad", room: "Library",          pattern: "repeating-linear-gradient(90deg,#0033ad 0 4px,transparent 4px 14px)", vibe: "Patient. Happy to wait for the right setup." },
-  LINK: { c: "#2a5ada", room: "Network Room",     pattern: "radial-gradient(circle,#2a5ada 0 2px,transparent 3px) 0 0/16px 16px", vibe: "Connects the dots between the others." },
+  BTC:  { c: "#ff9f1c", room: "The Vault",      hero: "Sentinel",  vibe: "Armoured space soldier. Won't move without a proper trend.", prop: "vault",
+          pal: { o: "#ff9f1c", d: "#a85d00", v: "#4fd1ff", y: "#ffe066" },
+          art: ["...oooo...","..oooooo..","..ovvvvo..","..ovvvvo..","...oooo...",".ddoooodd.","oddoyyoddo","o.dooood.o","o.dooood.o","...dd.dd..","...oo.oo..","..ooo.ooo."] },
+  ETH:  { c: "#8c7bff", room: "Observatory",    hero: "Oracle",    vibe: "Star-gazing wizard. Checks every number twice.", prop: "scope",
+          pal: { p: "#8c7bff", f: "#f2c9a0", e: "#15132e", c: "#b8f2ff", s: "#b07a45" },
+          art: ["....pp...c","...ppp..cc","..ppppp..s",".ppppppp.s","...fff...s","...fef...s","..ppppp.ss",".ppppppp.s",".ppppppp.s",".ppppppp.s","..ppppp..s","..ff.ff..s"] },
+  SOL:  { c: "#c04bff", room: "Solar Lab",      hero: "Blitz",     vibe: "Speedster. Talks fast, but the rules keep it honest.", prop: "sun",
+          pal: { m: "#c04bff", g: "#14f195" },
+          art: ["...mmmm...","..mmmmmm..","..mgggmm..","...mmmm...","g.mmmmmm..","gg.mmmmmm.","g..mmmm.m.","...gggg...","...mmmm...","..mm..mm..",".mm....mm.","gg......gg"] },
+  XRP:  { c: "#22e3ff", room: "Comms Tower",    hero: "Relay",     vibe: "Radio robot. Always on the airwaves.", prop: "tower",
+          pal: { t: "#22e3ff", e: "#ffffff", a: "#ff4d6d", l: "#b9fbff" },
+          art: ["....a.....","....t.....","..tttttt..","..tettet..","..tttttt..","...tttt...",".tttttttt.","t.tttttt.t","t.tllllt.t","..tttttt..","..t....t..",".tt....tt."] },
+  ADA:  { c: "#4f7bff", room: "Library",        hero: "Paladin",   vibe: "Patient knight. Happy to wait for the right setup.", prop: "books",
+          pal: { b: "#4f7bff", r: "#ff4d6d", k: "#0c0a2a", w: "#e8f0ff", s: "#c0c8d8" },
+          art: ["....rr....","...bbbb...","..bbbbbb..","..bkkkkb..","..bbbbbb..","w.bbbbbb.s","ww.bbbb..s","ww.bbbb..s","w..bbbb..s","...b..b...","...b..b...","..bb..bb.."] },
+  LINK: { c: "#3d8bff", room: "Network Room",   hero: "Wrench",    vibe: "Engineer. Connects the dots between the others.", prop: "net",
+          pal: { y: "#ffd23f", f: "#f2c9a0", e: "#15132e", b: "#3d8bff", t: "#aab4c8", k: "#55607a" },
+          art: ["...yyyy...","..yyyyyy..","...ffff...","...fefe...","...ffff...","..bbbbbb.t",".fbbbbbbft",".f.bbbb..t","...bbbb...","...b..b...","...b..b...","..kk..kk.."] },
 };
-const theme = b => THEMES[b] || { c: "#6b7486", room: b + " Room", pattern: "none" };
+function sprite(base) {
+  const th = theme(base); if (!th.art) return "";
+  let r = "";
+  th.art.forEach((row, y) => [...row].forEach((ch, x) => { if (th.pal[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${th.pal[ch]}"/>`; }));
+  return `<svg viewBox="0 0 10 12" shape-rendering="crispEdges">${r}</svg>`;
+}
+const PROPS = {
+  vault: c => `<circle cx="50" cy="50" r="34" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="10" fill="none" stroke="${c}" stroke-width="4"/>${[0,60,120].map(a => `<line x1="50" y1="50" x2="${50 + 30 * Math.cos(a * Math.PI / 180)}" y2="${50 + 30 * Math.sin(a * Math.PI / 180)}" stroke="${c}" stroke-width="3"/><line x1="50" y1="50" x2="${50 - 30 * Math.cos(a * Math.PI / 180)}" y2="${50 - 30 * Math.sin(a * Math.PI / 180)}" stroke="${c}" stroke-width="3"/>`).join("")}<rect x="12" y="86" width="12" height="8" fill="${c}"/><rect x="28" y="86" width="12" height="8" fill="#ffe066"/>`,
+  scope: c => `<line x1="20" y1="80" x2="75" y2="35" stroke="${c}" stroke-width="10" stroke-linecap="square"/><line x1="45" y1="60" x2="35" y2="95" stroke="${c}" stroke-width="3"/><line x1="45" y1="60" x2="60" y2="95" stroke="${c}" stroke-width="3"/>${[[15,15],[40,10],[88,20],[70,8],[92,55]].map(([x,y]) => `<rect x="${x}" y="${y}" width="4" height="4" fill="#fff"/>`).join("")}`,
+  sun: c => `<circle cx="50" cy="48" r="20" fill="none" stroke="#14f195" stroke-width="4"/>${Array.from({length: 8}, (_, i) => { const a = i * Math.PI / 4; return `<line x1="${50 + 27 * Math.cos(a)}" y1="${48 + 27 * Math.sin(a)}" x2="${50 + 38 * Math.cos(a)}" y2="${48 + 38 * Math.sin(a)}" stroke="${c}" stroke-width="4"/>`; }).join("")}<rect x="18" y="88" width="64" height="6" fill="${c}"/>`,
+  tower: c => `<line x1="50" y1="20" x2="30" y2="95" stroke="${c}" stroke-width="3"/><line x1="50" y1="20" x2="70" y2="95" stroke="${c}" stroke-width="3"/><line x1="38" y1="60" x2="62" y2="60" stroke="${c}" stroke-width="3"/><circle cx="50" cy="18" r="5" fill="#ff4d6d"/><path d="M30 12 Q50 -4 70 12 M22 22 Q50 -14 78 22" fill="none" stroke="${c}" stroke-width="3"/>`,
+  books: c => `<rect x="8" y="20" width="84" height="74" fill="none" stroke="${c}" stroke-width="3"/><line x1="8" y1="56" x2="92" y2="56" stroke="${c}" stroke-width="3"/>${[14,24,34,48,60,72].map((x, i) => `<rect x="${x}" y="${i % 2 ? 30 : 26}" width="8" height="${i % 2 ? 24 : 28}" fill="${["#ff4d6d","#ffd23f","#4f7bff","#3dff8a","#c04bff","#22e3ff"][i]}"/><rect x="${x + 2}" y="${i % 2 ? 64 : 62}" width="8" height="${i % 2 ? 28 : 30}" fill="${["#22e3ff","#ff9f1c","#ff4d6d","#4f7bff","#ffd23f","#3dff8a"][i]}"/>`).join("")}`,
+  net: c => { const n = [[20,25],[75,18],[50,55],[18,85],[82,80]]; return [[0,2],[1,2],[2,3],[2,4],[0,1],[3,4]].map(([a,b]) => `<line x1="${n[a][0]}" y1="${n[a][1]}" x2="${n[b][0]}" y2="${n[b][1]}" stroke="${c}" stroke-width="3"/>`).join("") + n.map(([x,y]) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="#0c0a2a" stroke="${c}" stroke-width="3"/>`).join(""); },
+};
+const theme = b => THEMES[b] || { c: "#9a9cc4", room: b + " Room", hero: b };
 const SNAP = window.SNAPSHOT || null;
 let S = null, agentsEls = {}, positions = {}, lastChatIds = new Set(), feedItems = [];
 const $ = id => document.getElementById(id);
@@ -236,15 +274,15 @@ function buildShip() {
   S.agents.forEach((a, i) => {
     const th = theme(a.base);
     const room = document.createElement("div"); room.className = "room"; room.id = "room-" + a.base;
-    room.style.setProperty("--c", th.c); room.style.setProperty("--pattern", th.pattern);
+    room.style.setProperty("--c", th.c);
     Object.assign(room.style, { left: ROOM_POS[i][0] + "%", top: ROOM_POS[i][1] + "%" });
-    room.innerHTML = `<div class="deco"></div><div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
+    room.innerHTML = `<svg class="prop" viewBox="0 0 100 100">${PROPS[th.prop] ? PROPS[th.prop](th.c) : ""}</svg><div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
       <div class="px" id="rpx-${a.base}">–</div><svg class="spark" id="rsp-${a.base}" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
       <div class="console" id="rcon-${a.base}">console</div>`;
     room.onclick = () => openAgent(a.base);
     ship.appendChild(room);
     const ag = document.createElement("div"); ag.className = "agent"; ag.style.setProperty("--c", th.c);
-    ag.innerHTML = `<span class="eye"></span>${a.base}`; ag.title = "Click for " + a.base + " details";
+    ag.innerHTML = `${sprite(a.base)}<span class="nm">${th.hero ? th.hero.toUpperCase() : a.base}</span>`; ag.title = `${th.hero} (${a.base}): click for details`;
     ag.onclick = e => { e.stopPropagation(); openAgent(a.base); }; ship.appendChild(ag);
     agentsEls[a.base] = ag; place(a.base, "console");
   });
@@ -260,14 +298,14 @@ function spotFor(base, where) {
 }
 function place(base, where) {
   const [x, y] = spotFor(base, where); positions[base] = where;
-  const el = agentsEls[base]; el.style.left = x + "%"; el.style.top = y + "%";
+  const el = agentsEls[base]; el.classList.add("walk"); clearTimeout(el._w); el._w = setTimeout(() => el.classList.remove("walk"), 2600);
+  el.style.left = x + "%"; el.style.top = y + "%";
 }
 function wander() {
   if (!S) return;
   S.agents.forEach(a => {
     const el = agentsEls[a.base]; if (!el) return;
     const busy = a.status === "IN POSITION" || a.status === "UNAVAILABLE" || a.status === "ERROR";
-    el.classList.toggle("focus", busy);
     if (busy) { if (positions[a.base] !== "console") place(a.base, "console"); return; }
     const r = Math.random();
     const cur = positions[a.base];
@@ -330,8 +368,8 @@ function chatter() {
 function addFeed(m) {
   feedItems.unshift(m); feedItems = feedItems.slice(0, 80);
   $("feed").innerHTML = feedItems.map(x => {
-    const th = theme(x.agent); const c = x.agent === "HUB" ? "#6b7486" : th.c;
-    return `<div class="msg"><div class="av" style="--c:${c}">${x.agent}</div><div><div class="b">${escapeHtml(x.line)}</div><div class="tm">${fmtTime(x.ts)}${x.talk ? "" : " · desk event"}</div></div></div>`;
+    const th = theme(x.agent); const c = x.agent === "HUB" ? "#b48cff" : th.c;
+    return `<div class="msg"><div class="av" style="--c:${c}">${x.agent}</div><div><b style="color:${c};font-size:11px">${x.agent === "HUB" ? "Hub" : escapeHtml(th.hero || x.agent)}</b><div class="b">${escapeHtml(x.line)}</div><div class="tm">${fmtTime(x.ts)}${x.talk ? "" : " · desk event"}</div></div></div>`;
   }).join("");
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -362,7 +400,12 @@ function renderTop() {
   const next = S.agents.map(a => a.next_eval_ts).filter(Boolean).sort()[0];
   $("hubsub").textContent = next ? `Next check at ${new Date(next * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" })} UK` : "Agents meet here between checks";
 }
+function renderCrew() {
+  $("crew").innerHTML = S.agents.map(a => { const th = theme(a.base);
+    return `<div style="--c:${th.c}"><i></i><b>${escapeHtml((th.hero || a.base).toUpperCase())}</b><span>${a.base} · ${a.status === "IN POSITION" ? "in a trade" : a.status === "UNAVAILABLE" ? "offline" : a.status.toLowerCase()}</span></div>`; }).join("");
+}
 function renderAgents() {
+  renderCrew();
   const cards = $("cards");
   if (!cards.children.length) {
     cards.innerHTML = S.agents.map(a => `<div class="card acard" id="card-${a.base}" style="--c:${theme(a.base).c}"></div>`).join("");
@@ -379,7 +422,7 @@ function renderAgents() {
     const con = $("rcon-" + a.base); if (con) con.textContent = a.status === "UNAVAILABLE" ? "not listed" : a.position ? `stop ${px(a.position.stop)}` : total ? `${passed}/${total} entry checks` : "warming up";
     const p = a.position;
     $("card-" + a.base).innerHTML = `
-      <div class="row"><span class="tick" style="--c:${th.c}">${a.base}</span><b>${th.room}</b><span class="st ${short}" style="margin-left:auto">${a.status}</span></div>
+      <div class="row"><span class="tick" style="--c:${th.c}">${a.base}</span><b class="pix" style="font-size:9px;color:${th.c}">${escapeHtml((th.hero || "").toUpperCase())}</b><span class="muted" style="font-size:12px">${th.room}</span><span class="st ${short}" style="margin-left:auto">${a.status}</span></div>
       <div class="row" style="margin-top:8px"><span class="price">${px(a.last_price)}</span><span class="muted">${a.product_id}</span></div>
       <svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:40px" id="csp-${a.base}"></svg>
       ${a.note ? `<div class="note">${escapeHtml(a.note)}</div>` : ""}
@@ -438,9 +481,9 @@ async function openAgent(base) {
   const rows = SNAP ? SNAP.decisions.filter(r => r.market === base).slice(0, 8) : await (await fetch("/api/decisions?limit=8&agent=" + base)).json();
   agentDlg.style.setProperty("--c", th.c);
   $("agentBody").innerHTML = `
-    <div class="row" style="display:flex;align-items:center;gap:8px"><span class="tick" style="--c:${th.c}">${base}</span><h3 style="margin:0">${th.room}</h3>
-      <span class="st ${a.status === "IN POSITION" ? "IN" : a.status}" style="margin-left:auto">${a.status}</span></div>
-    <p class="note" style="margin:6px 0 0">${escapeHtml(th.vibe || "")}</p>
+    <div class="hero" style="--c:${th.c}">${sprite(base)}<div style="flex:1"><div class="row" style="display:flex;align-items:center;gap:8px"><span class="tick" style="--c:${th.c}">${base}</span>
+      <h3 style="margin:0;color:${th.c}">${escapeHtml((th.hero || base).toUpperCase())}</h3><span class="st ${a.status === "IN POSITION" ? "IN" : a.status}" style="margin-left:auto">${a.status}</span></div>
+      <p class="note" style="margin:6px 0 0">${escapeHtml(th.room)} · ${escapeHtml(th.vibe || "")}</p></div></div>
     <div style="display:flex;align-items:baseline;gap:10px;margin-top:10px"><span class="price" style="font-size:28px;font-weight:800">${px(a.last_price)}</span><span class="muted">${a.product_id} · last 24h below</span></div>
     <svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:70px" id="dsp"></svg>
     ${a.note ? `<div class="banner amber" style="margin:6px 0">${escapeHtml(a.note)}</div>` : ""}
@@ -481,8 +524,8 @@ async function pollBacktest() {
     ${(r.notes || []).map(n => `<div class="note">${escapeHtml(n)}</div>`).join("")}`;
   if (window.LightweightCharts) {
     $("btChart").innerHTML = "";
-    btChart = LightweightCharts.createChart($("btChart"), { height: 240, layout: { background: { color: "#ffffff" }, textColor: "#6b7486" }, grid: { vertLines: { color: "#f0f2f6" }, horzLines: { color: "#f0f2f6" } }, rightPriceScale: { borderColor: "#e3e8ef" }, timeScale: { borderColor: "#e3e8ef" } });
-    const s = btChart.addAreaSeries({ lineColor: "#2f6fed", topColor: "rgba(47,111,237,.25)", bottomColor: "rgba(47,111,237,0)", lineWidth: 2 });
+    btChart = LightweightCharts.createChart($("btChart"), { height: 240, layout: { background: { color: "#110e2e" }, textColor: "#9a9cc4" }, grid: { vertLines: { color: "#1d1a48" }, horzLines: { color: "#1d1a48" } }, rightPriceScale: { borderColor: "#2a2660" }, timeScale: { borderColor: "#2a2660" } });
+    const s = btChart.addAreaSeries({ lineColor: "#b48cff", topColor: "rgba(180,140,255,.35)", bottomColor: "rgba(180,140,255,0)", lineWidth: 2 });
     s.setData(r.equity_curve.map(([t, v]) => ({ time: t, value: v })));
     btChart.timeScale().fitContent();
   }
