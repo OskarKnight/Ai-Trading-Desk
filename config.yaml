@@ -1,0 +1,13 @@
+quote: GBP
+markets: [BTC, ETH, SOL, XRP, ADA, LINK]
+timeframe: 15m
+risk_pct: 0.01
+max_alloc_pct: 0.20
+max_open_positions: 2
+daily_loss_limit_pct: 0.03
+adx_threshold: 20
+rsi_trigger: 45
+atr_stop_mult: 2.0
+session_filter: false
+fee_rate_taker: 0.006   # replace with your real Coinbase fee tier
+slippage_guard_pct: 0.005
