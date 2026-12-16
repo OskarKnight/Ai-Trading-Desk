@@ -128,6 +128,17 @@ async def trades(fmt: str = "json"):
                              headers={"Content-Disposition": "attachment; filename=trades.csv"})
 
 
+@app.get("/api/week")
+async def week():
+    """Last 7 UK days: best/worst 4h moves, what each agent did, honest notes."""
+    return await asyncio.to_thread(desk().week)
+
+
+@app.get("/api/chat")
+async def chat(days: int = 7):
+    return desk().db.chat(since=int(time.time()) - min(days, 31) * 86400)
+
+
 @app.get("/api/decisions")
 async def decisions(agent: str | None = None, limit: int = 200):
     return [dict(r) for r in desk().db.decisions(agent, min(limit, 1000))]

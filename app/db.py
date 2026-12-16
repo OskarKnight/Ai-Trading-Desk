@@ -53,6 +53,13 @@ CREATE TABLE IF NOT EXISTS positions (
     stop REAL NOT NULL,
     stop_order_id TEXT
 );
+CREATE TABLE IF NOT EXISTS chat (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts INTEGER NOT NULL,
+    agent TEXT NOT NULL,
+    action TEXT NOT NULL,
+    line TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS daily_equity (
     day TEXT PRIMARY KEY,          -- UK date, YYYY-MM-DD
     start_equity REAL NOT NULL
@@ -110,6 +117,18 @@ class Database:
                 "SELECT * FROM decisions WHERE market=? ORDER BY id DESC LIMIT ?", (market, limit)
             ).fetchall()
         return self.conn.execute("SELECT * FROM decisions ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+    # ------------------------------------------------------------------- chat
+    def add_chat(self, ts: int, agent: str, action: str, line: str) -> None:
+        self.conn.execute("INSERT INTO chat (ts, agent, action, line) VALUES (?,?,?,?)", (ts, agent, action, line))
+        self.conn.commit()
+
+    def chat(self, since: int = 0, limit: int = 5000) -> list[dict]:
+        """Chat lines with ts >= since, oldest first."""
+        rows = self.conn.execute(
+            "SELECT ts, agent, action, line FROM (SELECT * FROM chat WHERE ts>=? ORDER BY id DESC LIMIT ?) "
+            "ORDER BY id", (since, limit)).fetchall()
+        return [dict(r) for r in rows]
 
     # ----------------------------------------------------------- daily equity
     def day_start_equity(self, day: str) -> float | None:

@@ -166,6 +166,27 @@
   input, select { font: inherit; font-size: 16px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0c0a24; color: var(--ink); }
   #btChart { height: 240px; margin-top: 10px; }
   .flag { color: var(--red); font-weight: 700; }
+  .week { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .week li { background: #151236; border: 1px solid #241f58; border-radius: 12px; padding: 10px 12px; }
+  .week .day { font-family: var(--pix); font-size: 9px; color: #fff; margin-right: 8px; }
+  .week .row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+  .week .lbl { font-size: 11px; color: var(--muted); width: 44px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip.up { background: #0f3324; color: var(--green); } .chip.dn { background: #3a1222; color: #ff8fa3; }
+  .chip i { font-style: normal; opacity: .7; font-size: 11px; }
+  .week .honest { font-size: 12px; color: #c9cbef; margin-top: 6px; }
+  .dayhdr { font-family: var(--pix); font-size: 8px; color: var(--muted); text-align: center; margin: 6px 0 2px; letter-spacing: 1px; }
+  .msg.review .b { border-left: 3px solid var(--amber); } .msg.recap .b { border-left: 3px solid #b48cff; }
+  .msg.trade .b { border-left: 3px solid var(--green); } .msg.decision .b { opacity: .8; }
+  .status-line { font-size: 15px; font-weight: 600; background: #191540; border-radius: 10px; padding: 10px 12px; margin: 10px 0; border-left: 4px solid var(--c); }
+  .wk { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .wk td, .wk th { padding: 6px 4px; border-bottom: 1px solid #221f4d; text-align: left; vertical-align: top; }
+  .wk th { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .stats3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 8px 0; }
+  .stats3 div { background: #191540; border-radius: 8px; padding: 6px 8px; font-size: 11px; color: var(--muted); }
+  .stats3 b { display: block; font-size: 16px; color: var(--ink); }
+  details.more summary { cursor: pointer; font-family: var(--pix); font-size: 9px; margin: 12px 0 6px; color: var(--muted); }
+  .dlgchat { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
   dialog { background: var(--panel); color: var(--ink); border: 2px solid var(--c, var(--line)); border-radius: 14px; box-shadow: 0 0 30px color-mix(in srgb, var(--c, #7c6cff) 50%, transparent); padding: 20px; max-width: 420px; }
   dialog::backdrop { background: rgba(3,2,15,.7); }
   .ind { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 10px 0; }
@@ -209,6 +230,12 @@
     </div>
   </div>
 
+  <div class="card" style="margin-top:16px" id="weekCard">
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Week in review</h2><span class="note" id="weekSub"></span></div>
+    <p class="note" style="margin:6px 0 10px">Each day: the 3 biggest 4-hour gains and the 3 biggest 4-hour drops across all coins, what the desk did, and an honest note on what it caught, missed or dodged.</p>
+    <ul class="week" id="week"><li class="muted">Loading…</li></ul>
+  </div>
+
   <div class="cards" id="cards"></div>
 
   <div class="panels">
@@ -249,7 +276,7 @@
 
 <dialog id="dlg"><h3 id="dlgT" style="margin-top:0"></h3><p id="dlgB"></p>
   <div class="controls" style="justify-content:flex-end"><button onclick="dlg.close()">Cancel</button><button class="danger" id="dlgGo">Yes, do it</button></div></dialog>
-<dialog id="agentDlg" style="max-width:560px;width:92vw;border-top:6px solid var(--c)"><div id="agentBody"></div>
+<dialog id="agentDlg" style="max-width:720px;width:94vw;border-top:6px solid var(--c)"><div id="agentBody"></div>
   <div class="controls" style="justify-content:flex-end;margin-top:12px"><button onclick="agentDlg.close()">Close</button></div></dialog>
 <dialog id="logDlg" style="max-width:760px;width:90vw"><div style="display:flex"><h3 id="logT" style="margin:0"></h3><span style="flex:1"></span><button onclick="logDlg.close()">Close</button></div>
   <div class="log" id="logBody" style="max-height:60vh;margin-top:10px"></div></dialog>
@@ -551,12 +578,22 @@ function chatter() {
     setTimeout(() => { let t = REPLIES[Math.floor(Math.random() * REPLIES.length)]; if (typeof t === "function") t = t(); say(o.base, t); addFeed({ agent: o.base, line: t, ts: Date.now() / 1000, talk: true }); }, 2600);
   }
 }
+const KIND = { review: "review", recap: "recap", entry: "trade", exit: "trade", stop: "trade", decision: "decision" };
+const ACT_LABEL = { review: "honest review", recap: "daily recap", entry: "trade", exit: "trade", stop: "stop hit", decision: "4h check" };
+const dayKey = ts => new Date(ts * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "2-digit", month: "short" });
+const hhmm = ts => new Date(ts * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+function msgHtml(x) {
+  const th = theme(x.agent); const c = x.agent === "HUB" ? "#b48cff" : th.c;
+  return `<div class="msg ${KIND[x.action] || ""}"><div class="av" style="--c:${c}">${x.agent}</div><div><b style="color:${c};font-size:11px">${x.agent === "HUB" ? "Hub" : escapeHtml(th.hero || x.agent)}</b><div class="b">${escapeHtml(x.line)}</div><div class="tm">${hhmm(x.ts)}${x.talk ? " · live banter" : x.action ? " · " + (ACT_LABEL[x.action] || x.action) : ""}</div></div></div>`;
+}
+function chatHtml(items) {  // newest first, with a header for each UK day
+  let last = "", out = [];
+  items.forEach(x => { const d = dayKey(x.ts); if (d !== last) { out.push(`<div class="dayhdr">${d.toUpperCase()}</div>`); last = d; } out.push(msgHtml(x)); });
+  return out.join("");
+}
 function addFeed(m) {
-  feedItems.unshift(m); feedItems = feedItems.slice(0, 80);
-  $("feed").innerHTML = feedItems.map(x => {
-    const th = theme(x.agent); const c = x.agent === "HUB" ? "#b48cff" : th.c;
-    return `<div class="msg"><div class="av" style="--c:${c}">${x.agent}</div><div><b style="color:${c};font-size:11px">${x.agent === "HUB" ? "Hub" : escapeHtml(th.hero || x.agent)}</b><div class="b">${escapeHtml(x.line)}</div><div class="tm">${fmtTime(x.ts)}${x.talk ? "" : " · desk event"}</div></div></div>`;
-  }).join("");
+  feedItems.push(m); feedItems.sort((a, b) => b.ts - a.ts); feedItems = feedItems.slice(0, 250);
+  $("feed").innerHTML = chatHtml(feedItems);
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
@@ -624,10 +661,34 @@ function renderAgents() {
   });
 }
 function renderChat() {
+  let added = false;
   (S.chat || []).forEach(m => {
     const id = m.ts + m.agent + m.line; if (lastChatIds.has(id)) return; lastChatIds.add(id);
-    if (m.action !== "decision") addFeed({ agent: m.agent, line: m.line, ts: m.ts });
+    feedItems.push({ agent: m.agent, line: m.line, ts: m.ts, action: m.action }); added = true;
   });
+  if (added) { feedItems.sort((a, b) => b.ts - a.ts); feedItems = feedItems.slice(0, 250); $("feed").innerHTML = chatHtml(feedItems); }
+}
+
+/* ---------- week in review ---------- */
+let WEEK = null;
+const pctTxt = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%";
+const chip = m => `<span class="chip ${m.pct >= 0 ? "up" : "dn"}">${m.base} ${pctTxt(m.pct)} <i>${m.window}</i></span>`;
+async function loadWeek() {
+  try { WEEK = SNAP ? SNAP.week : await (await fetch("/api/week")).json(); } catch (e) { return; }
+  renderWeek();
+}
+function renderWeek() {
+  if (!WEEK) return;
+  const run = S && S.run, days = WEEK.days || [];
+  $("weekSub").textContent = WEEK.preview
+    ? `Paper run starts ${run ? new Date(run.first_day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }) : "soon"}. Until then this shows the last 7 days of market moves (no paper trades in these).`
+    : run ? `Paper run day ${run.day} of ${run.days}${run.finished ? " · finished" : ""}` : "Last 7 days";
+  $("week").innerHTML = days.slice().reverse().map(d => `<li>
+      <div><span class="day">${escapeHtml(d.label.toUpperCase())}</span><span class="note">${d.complete ? "" : "so far · "}Desk: ${d.trades ? `${d.trades} paper trade${d.trades > 1 ? "s" : ""}, realised <b class="${d.realised >= 0 ? "pnlpos" : "pnlneg"}">${money(d.realised)}</b>` : "no trades"}</span></div>
+      <div class="row2"><span class="lbl">Best</span>${d.best.map(chip).join("")}</div>
+      <div class="row2"><span class="lbl">Worst</span>${d.worst.map(chip).join("")}</div>
+      ${(d.notes || []).map(n => `<div class="honest">${escapeHtml((theme(n.agent).hero || n.agent))}: ${escapeHtml(n.line)}</div>`).join("")}
+    </li>`).join("") || `<li class="muted">No full days yet.</li>`;
 }
 async function loadTrades() {
   const rows = SNAP ? SNAP.trades : await (await fetch("/api/trades")).json();
@@ -664,25 +725,52 @@ async function confirmLive() {
 async function openAgent(base) {
   const a = S.agents.find(x => x.base === base); if (!a) return;
   const th = theme(base), i = a.ind || {}, p = a.position;
-  const rows = SNAP ? SNAP.decisions.filter(r => r.market === base).slice(0, 8) : await (await fetch("/api/decisions?limit=8&agent=" + base)).json();
+  const rows = SNAP ? SNAP.decisions.filter(r => r.market === base).slice(0, 12) : await (await fetch("/api/decisions?limit=12&agent=" + base)).json();
+  if (!WEEK) await loadWeek();
+  let chat = SNAP ? (S.chat || []) : await (await fetch("/api/chat")).json().catch(() => S.chat || []);
+  chat = chat.filter(m => m.agent === base || new RegExp("\\b" + base + "\\b").test(m.line)).sort((x, y) => y.ts - x.ts).slice(0, 80);
+  const trades = (SNAP ? SNAP.trades : await (await fetch("/api/trades")).json()).filter(t => t.market === base);
+  const days = (WEEK && WEEK.days || []).filter(d => d.agents && d.agents[base]);
+  const wkChange = days.length ? (days.reduce((m, d) => m * (1 + d.agents[base].change / 100), 1) - 1) * 100 : null;
+  const realised = trades.reduce((s2, t) => s2 + (t.pnl || 0), 0);
+  const core = (a.conditions || []).filter(c => !["no_position", "desk"].includes(c.key));
+  const nOk = core.filter(c => c.passed).length;
+  let status;
+  if (a.status === "UNAVAILABLE") status = `Offline: ${a.note}.`;
+  else if (a.status === "ERROR") status = `Having trouble: ${a.note}.`;
+  else if (p) status = `In a trade: bought at ${px(p.entry_price)}, now ${p.unrealised >= 0 ? "up" : "down"} ${money(Math.abs(p.unrealised))}. I sell if a 4h candle closes under the 50 EMA (${px(i.ema50)}) or price hits the stop at ${px(p.stop)}.`;
+  else if (a.blocker) status = `Not buying: ${a.blocker}. ${nOk} of ${core.length} checks pass.`;
+  else if (core.length) status = `All checks pass. Ready to buy if the desk has room.`;
+  else status = "Waiting for the first 4h check.";
   agentDlg.style.setProperty("--c", th.c);
   $("agentBody").innerHTML = `
+    <div style="display:flex;justify-content:flex-end"><button onclick="agentDlg.close()">Close</button></div>
     <div class="hero" style="--c:${th.c}">${sprite(base)}<div style="flex:1"><div class="row" style="display:flex;align-items:center;gap:8px"><span class="tick" style="--c:${th.c}">${base}</span>
       <h3 style="margin:0;color:${th.c}">${escapeHtml((th.hero || base).toUpperCase())}</h3><span class="st ${a.status === "IN POSITION" ? "IN" : a.status}" style="margin-left:auto">${a.status}</span></div>
       <p class="note" style="margin:6px 0 0">${escapeHtml(th.room)} · ${escapeHtml(th.vibe || "")}</p></div></div>
-    <div style="display:flex;align-items:baseline;gap:10px;margin-top:10px"><span class="price" style="font-size:28px;font-weight:800">${px(a.last_price)}</span><span class="muted">${a.product_id} · last 24h below</span></div>
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:70px" id="dsp"></svg>
-    ${a.note ? `<div class="banner amber" style="margin:6px 0">${escapeHtml(a.note)}</div>` : ""}
-    ${a.ind ? `<div class="ind">
-      <div>EMA20<b>${px(i.ema20)}</b></div><div>EMA50<b>${px(i.ema50)}</b></div><div>EMA200<b>${px(i.ema200)}</b></div>
-      <div>RSI 14<b>${i.rsi == null ? "–" : i.rsi.toFixed(1)}</b></div><div>ADX 14<b>${i.adx == null ? "–" : i.adx.toFixed(1)}</b></div><div>ATR 14<b>${px(i.atr)}</b></div></div>` : ""}
-    <h4 style="margin:8px 0 4px">Entry checklist (${S.timeframe} candle)</h4>
-    <ul class="conds">${(a.conditions || []).map(c => `<li><span class="${c.passed ? "ok" : "no"}">${c.passed ? "✓" : "✗"}</span>${escapeHtml(c.label)}<span class="d">${escapeHtml(c.detail)}</span></li>`).join("") || `<li class="muted">No checks yet.</li>`}</ul>
-    ${a.volume_ratio != null ? `<div class="note">Volume ${a.volume_ratio.toFixed(2)}× its 20-candle average${a.volume_ratio >= 2 ? " (unusual)" : ""}.</div>` : ""}
-    ${p ? `<h4 style="margin:10px 0 4px">Open position</h4><div class="pos"><span>Entry</span><b>${px(p.entry_price)}</b><span>Size</span><b>${p.qty}</b><span>Stop</span><b>${px(p.stop)}</b><span>Unrealised</span><b class="${p.unrealised >= 0 ? "pnlpos" : "pnlneg"}">${money(p.unrealised)}</b></div>` : `<p class="note">No open position.</p>`}
-    <p class="note">${a.last_eval_ts ? "Last check " + fmtTime(a.last_eval_ts) : ""}${a.next_eval_ts ? " · next " + fmtTime(a.next_eval_ts) : ""}</p>
-    <h4 style="margin:10px 0 4px">Recent log</h4>
-    <div class="log" style="max-height:160px">${rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">Nothing logged yet.</div>`}</div>`;
+    <div class="status-line" style="--c:${th.c}">${escapeHtml(status)}</div>
+    <div class="stats3">
+      <div>Price<b>${px(a.last_price)}</b></div>
+      <div>This week<b class="${wkChange == null ? "" : wkChange >= 0 ? "pnlpos" : "pnlneg"}">${wkChange == null ? "–" : pctTxt(wkChange)}</b></div>
+      <div>My paper P/L<b class="${realised >= 0 ? "pnlpos" : "pnlneg"}">${trades.length ? money(realised) : "no trades"}</b></div></div>
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:60px" id="dsp"></svg>
+    <h4 style="margin:10px 0 4px">What I need before buying</h4>
+    <ul class="conds">${core.map(c => `<li><span class="${c.passed ? "ok" : "no"}">${c.passed ? "✓" : "✗"}</span>${escapeHtml(c.plain || c.label)}<span class="d">${escapeHtml(c.detail)}</span></li>`).join("") || `<li class="muted">No checks yet.</li>`}</ul>
+    <h4 style="margin:12px 0 4px">Past 7 days</h4>
+    ${days.length ? `<table class="wk"><thead><tr><th>Day</th><th>Change</th><th>Best 4h</th><th>Worst 4h</th><th>What I did</th></tr></thead><tbody>
+      ${days.slice().reverse().map(d => { const r = d.agents[base]; return `<tr><td>${escapeHtml(d.label)}</td><td class="${r.change >= 0 ? "pnlpos" : "pnlneg"}">${pctTxt(r.change)}</td>
+        <td>${chip(r.best)}</td><td>${chip(r.worst)}</td><td>${escapeHtml(r.did)}</td></tr>`; }).join("")}</tbody></table>`
+      : `<p class="note">No days recorded yet.</p>`}
+    <h4 style="margin:12px 0 4px">Crew chat this week</h4>
+    <div class="dlgchat">${chatHtml(chat) || `<div class="note">Nothing said yet.</div>`}</div>
+    <details class="more"><summary>INDICATOR NUMBERS AND RAW LOG</summary>
+      ${a.ind ? `<div class="ind">
+        <div>EMA20<b>${px(i.ema20)}</b></div><div>EMA50<b>${px(i.ema50)}</b></div><div>EMA200<b>${px(i.ema200)}</b></div>
+        <div>RSI 14<b>${i.rsi == null ? "–" : i.rsi.toFixed(1)}</b></div><div>ADX 14<b>${i.adx == null ? "–" : i.adx.toFixed(1)}</b></div><div>ATR 14<b>${px(i.atr)}</b></div></div>` : ""}
+      ${a.volume_ratio != null ? `<div class="note">Volume ${a.volume_ratio.toFixed(2)}× its 20-candle average${a.volume_ratio >= 2 ? " (unusual)" : ""}.</div>` : ""}
+      <p class="note">${a.last_eval_ts ? "Last check " + fmtTime(a.last_eval_ts) : ""}${a.next_eval_ts ? " · next " + fmtTime(a.next_eval_ts) : ""}</p>
+      <div class="log" style="max-height:160px">${rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">Nothing logged yet.</div>`}</div>
+    </details>`;
   spark($("dsp"), a.sparkline, th.c);
   agentDlg.showModal();
 }
@@ -721,7 +809,7 @@ async function pollBacktest() {
 function apply(state) {
   if (!state || state.starting) return;
   const first = !S; S = state;
-  if (first) { buildShip(); loadLog(); loadTrades(); pollBacktest(); setTimeout(chatter, 1500); }
+  if (first) { buildShip(); loadLog(); loadTrades(); pollBacktest(); loadWeek(); setTimeout(chatter, 1500); }
   renderTop(); renderAgents(); renderChat();
 }
 async function load() { try { apply(await (await fetch("/api/state")).json()); } catch (e) { } }
@@ -732,9 +820,10 @@ function connect() {
 }
 setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/London" }); }, 1000);
 setInterval(chatter, 9000);
-setInterval(() => { if (S && !SNAP) { loadTrades(); loadLog(); } }, 30000);
+setInterval(() => { if (S && !SNAP) { loadTrades(); loadLog(); loadWeek(); } }, 60000);
 if (SNAP) {
-  document.body.insertAdjacentHTML("afterbegin", `<div class="snapbar">Snapshot taken ${fmtTime(SNAP.state.ts)} UK from live Coinbase prices. Paper mode. Prices don't update on this page.</div>`);
+  const rn = SNAP.state.run;
+  document.body.insertAdjacentHTML("afterbegin", `<div class="snapbar">${rn ? `Paper run, updated ${fmtTime(SNAP.state.ts)} UK (prices up to ${hhmm(rn.last_t + 900)}). Refreshes twice a day.` : `Snapshot taken ${fmtTime(SNAP.state.ts)} UK from live Coinbase prices.`} Paper mode, no real money.</div>`);
   apply(SNAP.state);
 } else { load(); connect(); }
 </script>

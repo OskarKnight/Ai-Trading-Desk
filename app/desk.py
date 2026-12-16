@@ -9,7 +9,7 @@ from collections import deque
 from dataclasses import asdict
 from typing import Callable
 
-from app import risk
+from app import review, risk, weekly
 from app.agent import Agent
 from app.broker.base import Broker, BrokerError
 from app.config import Config
@@ -38,7 +38,7 @@ class Desk:
         self.day_start_equity = 0.0
         self.limit_hit = False
         self.alerts: deque[dict] = deque(maxlen=50)
-        self.chat: deque[dict] = deque(maxlen=300)
+        self.chat: deque[dict] = deque(db.chat(since=int(clock()) - 7 * 86400), maxlen=3000)
         self.last_cycle_ts = 0
         self.connected = True
         self.quote_note = ""
@@ -46,6 +46,25 @@ class Desk:
     # ------------------------------------------------------------- messaging
     def chatter(self, base: str, action: str, line: str, ts: int) -> None:
         self.chat.append({"ts": ts, "agent": base, "action": action, "line": line})
+        self.db.add_chat(ts, base, action, line)
+
+    def recap_day(self, day: str, now: int) -> None:
+        """End-of-day honest recap in the crew chat: best/worst moves and
+        what we caught, missed or dodged."""
+        candles = {a.base: a.candles for a in self.agents.values() if a.product is not None}
+        trades = [dict(r) for r in self.db.trades(limit=10000)]
+        try:
+            prep = weekly.prepare(candles, now, self.cfg.candle_factor)
+            s = weekly.day_stats(prep, day, now, self.cfg.candle_factor, self.cfg.strategy, trades,
+                                 fee_rate=self.cfg.fee_rate_taker)
+        except Exception:  # noqa: BLE001 - a recap must never stop trading
+            log.exception("day recap failed")
+            return
+        if s is None:
+            return
+        self.chatter("HUB", "recap", "Day recap. " + s["text"], now)
+        for n in s["notes"]:
+            self.chatter(n["agent"], "recap", n["line"], now)
 
     async def alert(self, text: str) -> None:
         log.warning(text)
@@ -83,6 +102,8 @@ class Desk:
         eq = self.equity()
         d = risk.uk_day(now)
         if d != self.day:
+            if self.day:
+                self.recap_day(self.day, now)
             self.day = d
             self.db.set_day_start_equity(d, eq)
             self.day_start_equity = self.db.day_start_equity(d) or eq
@@ -192,6 +213,16 @@ class Desk:
         self.db.set_state(f"agent:{base}", {"last_processed_ts": a.last_processed_ts, "paused": paused})
         a._update_view(int(self.clock()))
 
+    def week(self, first_day: str | None = None, now: int | None = None) -> dict:
+        """Week in review: up to 7 UK days from first_day (default: the last 7 days)."""
+        now = int(self.clock()) if now is None else now
+        if first_day is None:
+            first_day = weekly.uk_day(now - 6 * 86400)
+        candles = {a.base: a.candles for a in self.agents.values() if a.product is not None and a.candles}
+        trades = [dict(r) for r in self.db.trades(limit=10000)]
+        return weekly.week_summary(candles, trades, first_day, now, self.cfg.candle_factor, self.cfg.strategy,
+                                   self.cfg.fee_rate_taker)
+
     # -------------------------------------------------------------- snapshot
     def snapshot(self) -> dict:
         now = self.clock()
@@ -218,5 +249,5 @@ class Desk:
             "last_cycle_ts": self.last_cycle_ts,
             "agents": [asdict(a.view) for a in self.agents.values()],
             "alerts": list(self.alerts)[-10:],
-            "chat": list(self.chat)[-80:],
+            "chat": list(self.chat)[-120:],
         }

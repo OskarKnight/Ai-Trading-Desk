@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import TYPE_CHECKING
 
-from app import risk
+from app import review, risk
 from app.broker.base import BrokerError, StopOrder
 from app.data import ProductInfo, resample
 from app.strategy import (
@@ -62,6 +62,7 @@ class AgentView:
     volume_ratio: float | None = None  # last strategy candle volume vs 20-candle average
     ind: dict | None = None  # latest indicator values, for the dashboard
     position: dict | None = None
+    blocker: str = ""  # the main reason it isn't buying, in plain English
 
 
 def _round_price(p: float, inc: Decimal, down: bool = True) -> float:
@@ -96,10 +97,15 @@ class Agent:
     def _period(self) -> int:
         return CANDLE_SECONDS * self.cfg.candle_factor
 
-    async def _log(self, ts: int, action: str, line: str) -> None:
+    async def _log(self, ts: int, action: str, line: str, chat: str | None = None) -> None:
+        """Write to the decision log; `chat` is the plain-English version for the crew chat."""
         self.desk.db.add_decision(ts, self.base, action, line)
         self.view.last_decision = line if action == "decision" else self.view.last_decision
-        self.desk.chatter(self.base, action, line, ts)
+        self.desk.chatter(self.base, action, chat or line, ts)
+
+    def _say(self, lines: list[tuple[str, str]], ts: int, action: str = "review") -> None:
+        for who, text in lines:
+            self.desk.chatter(who, action, text, ts)
 
     def _save_position(self) -> None:
         p = self.position
@@ -215,6 +221,8 @@ class Agent:
         self.position = None
         self._save_position()
         await self._log(ts, "stop", f"{self.base} stop hit: sold {qty} at {fp(price)}, P/L {pnl:+.2f}")
+        g = review.grade_exit(p.entry_price, price, float(qty), p.entry_fee, fee)
+        self._say(review.exit_chat(self.base, g, "stop hit", ts - p.entry_ts), ts)
         await self.desk.notify(f"🛑 {self.base} stop hit at {fp(price)}. P/L {pnl:+.2f} {self.cfg.quote}")
 
     def is_eval_time(self, now: int) -> bool:
@@ -235,7 +243,10 @@ class Agent:
             if should_exit(ind, t, self.cfg.strategy):
                 await self._exit(now, ind.close[t], "rule exit (close < EMA50)")
             else:
-                await self._log(now, "decision", f"{self.base}: holding. close {fp(ind.close[t])} >= EMA50 {fp(ind.ema50[t])}")
+                p = self.position
+                await self._log(now, "decision", f"{self.base}: holding. close {fp(ind.close[t])} >= EMA50 {fp(ind.ema50[t])}",
+                                f"{self.base}: still holding, price is above its 50 EMA "
+                                f"({(ind.close[t] / p.entry_price - 1) * 100:+.1f}% since I bought).")
             self._update_view(now, ind)
             return
         chk = desk_ok
@@ -244,7 +255,7 @@ class Agent:
         elif self.stale:
             chk = risk.DeskCheck(False, "no fresh candles for over an hour")
         d = evaluate_entry(ind, t, self.cfg.strategy, has_position=False, desk_ok=chk.ok, desk_reason=chk.reason)
-        await self._log(now, "decision", format_decision(self.base, d))
+        await self._log(now, "decision", format_decision(self.base, d), review.plain_decision(self.base, d))
         self._update_view(now, ind, d)
         if d.enter:
             await self._enter(now, ind, t)
@@ -311,8 +322,11 @@ class Agent:
                 self._save_position()
             except BrokerError as e:
                 await self.desk.alert(f"{self.base}: bought but placing the stop FAILED: {e}")
-            await self._log(now, "entry", f"{self.base} BOUGHT {fill.qty} at {fp(fill.price)} "
-                                          f"(fee {fill.fee:.2f}), stop {fp(stop)}")
+            self.desk.db.add_decision(now, self.base, "entry", f"{self.base} BOUGHT {fill.qty} at {fp(fill.price)} "
+                                                              f"(fee {fill.fee:.2f}), stop {fp(stop)}")
+            g = review.grade_entry(last_close, float(ind.ema50[t]), atr, float(ind.adx14[t]), float(ind.adx14[t - 1]),
+                                   self.view.volume_ratio, fill.price, stop, self.cfg.fee_rate_taker, self.cfg.strategy)
+            self._say(review.entry_chat(self.base, g, fill.price, stop), now, "entry")
             await self.desk.notify(f"🟢 {self.base} entry filled: {fill.qty} at {fp(fill.price)}, stop {fp(stop)}")
 
     async def _exit(self, now: int, last_close: float, reason: str) -> None:
@@ -346,7 +360,9 @@ class Agent:
                                pnl, reason)
         self.position = None
         self._save_position()
-        await self._log(now, "exit", f"{self.base} SOLD {fill.qty} at {fp(fill.price)}, {reason}, P/L {pnl:+.2f}")
+        self.desk.db.add_decision(now, self.base, "exit", f"{self.base} SOLD {fill.qty} at {fp(fill.price)}, {reason}, P/L {pnl:+.2f}")
+        g = review.grade_exit(p.entry_price, fill.price, float(fill.qty), p.entry_fee, fill.fee)
+        self._say(review.exit_chat(self.base, g, reason, now - p.entry_ts), now, "exit")
         await self.desk.notify(f"🔴 {self.base} exit filled at {fp(fill.price)} ({reason}). P/L {pnl:+.2f} {self.cfg.quote}")
 
     async def close_now(self, now: int, reason: str) -> None:
@@ -375,8 +391,10 @@ class Agent:
             if len(vol) == 21 and sum(vol[:-1]) > 0:
                 v.volume_ratio = vol[-1] / (sum(vol[:-1]) / 20)
         if decision is not None:
-            v.conditions = [{"key": c.key, "label": c.label, "passed": c.passed, "detail": c.detail}
-                            for c in decision.conditions]
+            v.conditions = [{"key": c.key, "label": c.label, "passed": c.passed, "detail": c.detail,
+                             "plain": review.PLAIN.get(c.key, c.label)} for c in decision.conditions]
+            k = review.main_blocker(decision)
+            v.blocker = "" if k is None else review.BLOCKER.get(k, k)
         if self.error:
             v.status, v.note = ERROR, self.error
         elif self.paused:

@@ -49,20 +49,24 @@ async def build(days: int) -> dict:
         bt.pop("trades", None)
         state = desk.snapshot()
         state["chat"] = []
-        return {"state": state, "decisions": decisions, "trades": [], "backtest": bt}
+        return {"state": state, "decisions": decisions, "trades": [], "backtest": bt, "week": desk.week(now=now)}
     finally:
         await md.close()
+
+
+def inject(snap: dict) -> str:
+    """The dashboard HTML with `snap` embedded as window.SNAPSHOT."""
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    data = json.dumps(snap, default=float).replace("</", "<\\/")
+    marker = "<script>\nconst THEMES"
+    assert marker in html
+    return html.replace(marker, f"<script>window.SNAPSHOT = {data};</script>\n{marker}", 1)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=90)
-    snap = asyncio.run(build(ap.parse_args().days))
-    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    data = json.dumps(snap, default=float).replace("</", "<\\/")
-    marker = "<script>\nconst THEMES"
-    assert marker in html
-    html = html.replace(marker, f"<script>window.SNAPSHOT = {data};</script>\n{marker}", 1)
+    html = inject(asyncio.run(build(ap.parse_args().days)))
     out = ROOT / "web" / "snapshot.html"
     out.write_text(html, encoding="utf-8")
     print(f"wrote {out} ({len(html) // 1024} KB)")
