@@ -54,43 +54,84 @@
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
 
   .shipgrid { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 16px; margin-top: 16px; }
-  .ship { position: relative; height: 580px; border-radius: 22px; overflow: hidden; background: #090725; border: 1px solid var(--line); box-shadow: var(--shadow); }
-  .ship::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#3a3580 1px, transparent 1px); background-size: 24px 24px; opacity: .5; }
-  .corridor { position: absolute; background: #0f0c2e; border: 1px solid #2e2a6e; border-radius: 6px; }
-  .corridor::after { content: ""; position: absolute; inset: 45% 10px auto 10px; height: 2px; background: repeating-linear-gradient(90deg, #4b44a8 0 8px, transparent 8px 18px); }
-  .corridor.v::after { inset: 8px auto 8px 45%; width: 2px; height: auto; background: repeating-linear-gradient(180deg, #4b44a8 0 8px, transparent 8px 18px); }
-  .hub { position: absolute; left: 50%; top: 50%; width: 210px; height: 64px; transform: translate(-50%, -50%); border-radius: 12px; z-index: 2;
-         background: #120f35; border: 2px solid #b48cff; box-shadow: 0 0 18px #b48cff88, inset 0 0 18px #b48cff33; display: grid; place-items: center; text-align: center; }
+  .ship { position: relative; height: 600px; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 90% at 30% 20%, #120d3a, #04030f 70%); border: 1px solid var(--line); box-shadow: var(--shadow); isolation: isolate; }
+  #space { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .tube { position: absolute; z-index: 1; background: linear-gradient(180deg, #1b1846 0%, #2b2766 18%, #15123a 50%, #2b2766 82%, #1b1846 100%);
+          border: 2px solid #4a44a6; box-shadow: 0 0 14px #4a44a655, inset 0 0 12px #000a; border-radius: 8px; }
+  .tube.v { background: linear-gradient(90deg, #1b1846 0%, #2b2766 18%, #15123a 50%, #2b2766 82%, #1b1846 100%); border-radius: 0; }
+  .tube::before { content: ""; position: absolute; inset: 6px; border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 22px, #3a35860f 22px 24px); }
+  .tube.h::after { content: ""; position: absolute; left: 10px; right: 10px; top: 4px; height: 3px; border-radius: 3px;
+                   background: repeating-linear-gradient(90deg, #7cf4ff 0 6px, transparent 6px 26px); opacity: .7; animation: run 2.4s linear infinite; }
+  .tube.h > i { display: none; }
+  @keyframes run { to { background-position: 52px 0; } }
+  .door { position: absolute; height: 3%; z-index: 4; border-radius: 3px; background: #0a0822; border-left: 3px solid var(--c); border-right: 3px solid var(--c);
+          box-shadow: 0 0 10px var(--c); overflow: hidden; }
+  .door::before, .door::after { content: ""; position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #2b2766, #3d3890); transition: transform .4s; }
+  .door::before { left: 0; transform: translateX(-88%); } .door::after { right: 0; transform: translateX(88%); }
+  .hub { position: absolute; left: 50%; top: 50%; width: 190px; height: 76px; transform: translate(-50%, -50%); border-radius: 38px; z-index: 2;
+         background: radial-gradient(circle at 50% 35%, #2a2170, #120f35 70%); border: 2px solid #b48cff; box-shadow: 0 0 22px #b48cff88, inset 0 0 18px #b48cff44; display: grid; place-items: center; text-align: center; }
+  .hub::before { content: ""; position: absolute; inset: -8px; border-radius: 46px; border: 1px dashed #b48cff66; animation: spin 30s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .hub .t { font-family: var(--pix); font-size: 10px; color: #e6d9ff; text-shadow: 0 0 8px #b48cff; }
   .hub .s { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .room { position: absolute; width: 27%; height: 37%; border-radius: 10px; background: #0c0a2a; border: 3px solid var(--c, #ccd);
-          box-shadow: 0 0 14px var(--c), inset 0 0 22px color-mix(in srgb, var(--c) 25%, transparent); overflow: hidden; cursor: pointer; transition: transform .2s; }
-  .room:hover { transform: translateY(-2px); box-shadow: 0 0 26px var(--c), inset 0 0 22px color-mix(in srgb, var(--c) 35%, transparent); }
-  .room .prop { position: absolute; right: 8px; bottom: 34px; width: 46%; height: 52%; opacity: .95; filter: drop-shadow(0 0 4px var(--c)); }
+  .room { position: absolute; z-index: 3; border-radius: 12px; background: rgba(10, 8, 36, .72); backdrop-filter: blur(2px); border: 3px solid var(--c, #ccd);
+          box-shadow: 0 0 14px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; cursor: pointer; transition: box-shadow .2s; }
+  .room:hover { box-shadow: 0 0 28px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 35%, transparent); }
+  .room::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 12%, transparent)); }
+  .room .prop { position: absolute; right: 8px; bottom: 34px; width: 42%; height: 50%; opacity: .9; filter: drop-shadow(0 0 4px var(--c)); }
   .room .hdr { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; align-items: center; gap: 8px; }
   .tick { font-family: var(--pix); font-size: 8px; color: #05051a; background: var(--c); border-radius: 4px; padding: 4px 6px; box-shadow: 0 0 8px var(--c); }
   .room .name { font-family: var(--pix); font-size: 8px; color: var(--c); text-shadow: 0 0 6px var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .st { margin-left: auto; font-family: var(--pix); font-size: 6px; padding: 4px 6px; border-radius: 4px; background: #1b1846; color: #b9bbe6; white-space: nowrap; }
   .st.IN { background: #0b3b25; color: var(--green); } .st.PAUSED { background: #3b2c06; color: var(--amber); }
   .st.UNAVAILABLE, .st.ERROR { background: #3a0c1c; color: #ff8fa3; }
-  .room .console { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 22px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
-                   display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 7px; color: var(--c); background: #0a0822; }
+  .room .console { position: absolute; left: 10px; padding: 0 8px; white-space: nowrap; bottom: 8px; height: 22px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+                   display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 6.5px; color: var(--c); background: #0a0822; }
+  .room.bottom .console { bottom: 8px; }
   .room .px { position: absolute; left: 10px; top: 36px; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; color: #fff; }
-  .room .spark { position: absolute; left: 10px; top: 62px; width: 48%; height: 30px; }
-  .room.off { opacity: .45; } .room.off .prop { filter: grayscale(1); }
+  .room .spark { position: absolute; left: 10px; top: 62px; width: 46%; height: 30px; }
+  .room.off { opacity: .5; } .room.off .prop { filter: grayscale(1); }
   .room.off::after { content: "OFFLINE"; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-8deg); font-family: var(--pix); font-size: 10px; color: var(--red); border: 2px solid var(--red); padding: 4px 8px; text-shadow: 0 0 6px var(--red); }
-  .agent { position: absolute; width: 40px; height: 52px; margin: -40px 0 0 -20px; cursor: pointer; z-index: 5;
-           transition: left 2.6s steps(14), top 2.6s steps(14); filter: drop-shadow(0 0 5px var(--c)); }
-  .agent svg { width: 40px; height: 48px; image-rendering: pixelated; }
-  .agent .nm { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); font-family: var(--pix); font-size: 6px; color: var(--c); white-space: nowrap; text-shadow: 0 0 4px var(--c); }
-  .agent:hover { transform: scale(1.15); }
-  .agent.walk svg { animation: bob .35s steps(2) infinite; }
-  @keyframes bob { 50% { transform: translateY(-2px); } }
-  .bubble { position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; background: #f4f2ff; color: #10102a;
-            border: 2px solid var(--c); border-radius: 6px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; line-height: 1.3; z-index: 9; }
-  .bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--c); border-bottom: 0; }
 
-  .comms { display: flex; flex-direction: column; height: 580px; }
+  .agent { position: absolute; width: 58px; height: 70px; margin: -67px 0 0 -29px; cursor: pointer; z-index: 6; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 70%, transparent)); }
+  .agent .flip { width: 58px; height: 70px; transition: transform .2s; }
+  .agent.left .flip { transform: scaleX(-1); }
+  .agent svg { width: 58px; height: 70px; overflow: visible; }
+  .agent .nm { position: absolute; top: 68px; left: 50%; transform: translateX(-50%); font-family: var(--pix); font-size: 6px; color: var(--c); white-space: nowrap; text-shadow: 0 0 4px var(--c); }
+  .agent:hover { filter: drop-shadow(0 0 10px var(--c)); }
+  svg .legL, svg .legR, svg .armL, svg .armR { transform-box: fill-box; transform-origin: 50% 8%; }
+  svg .rig { animation: breathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  svg .head { animation: look 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 90%; }
+  svg .eyes { animation: blinkEye 4.5s infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  svg .glow { animation: glowp 2.4s ease-in-out infinite; } svg .pulse { animation: glowp 1.4s ease-in-out infinite; }
+  svg .blink { animation: glowp .9s steps(2) infinite; } svg .twinkle { animation: glowp 1.8s ease-in-out infinite; }
+  svg .plume { transform-box: fill-box; transform-origin: 100% 100%; animation: sway 2.6s ease-in-out infinite; }
+  svg .scarf { transform-box: fill-box; transform-origin: 100% 50%; animation: flutter .5s ease-in-out infinite alternate; }
+  svg .speed { opacity: 0; transition: opacity .3s; }
+  .agent.walk svg .speed { opacity: .9; animation: dash .4s linear infinite; }
+  .agent.walk svg .legL { animation: swing .5s ease-in-out infinite alternate; }
+  .agent.walk svg .legR { animation: swing .5s ease-in-out infinite alternate-reverse; }
+  .agent.walk svg .armL { animation: swing .5s ease-in-out infinite alternate-reverse; }
+  .agent.walk svg .armR { animation: swingS .5s ease-in-out infinite alternate; }
+  .agent.walk svg .rig { animation: bounce .25s ease-in-out infinite alternate; }
+  .agent.walk svg .shadow { animation: shad .25s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+  @keyframes swingS { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
+  @keyframes shad { from { transform: scaleX(1); } to { transform: scaleX(.85); } }
+  @keyframes breathe { 50% { transform: scaleY(1.025); } }
+  @keyframes look { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-6deg); } 85% { transform: rotate(5deg); } }
+  @keyframes blinkEye { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  @keyframes glowp { 50% { opacity: .55; } }
+  @keyframes sway { 50% { transform: rotate(10deg); } }
+  @keyframes flutter { to { transform: skewY(8deg) scaleX(1.1); } }
+  @keyframes dash { from { transform: translateX(0); } to { transform: translateX(-6px); } }
+  .bubble { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; background: #f4f2ff; color: #10102a;
+            border: 2px solid var(--c); border-radius: 8px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; line-height: 1.3; z-index: 99; animation: pop .25s ease-out; }
+  .bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--c); border-bottom: 0; }
+  @keyframes pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+
+  .comms { display: flex; flex-direction: column; height: 600px; }
   .crew { display: grid; gap: 6px; margin-bottom: 14px; }
   .crew div { display: flex; align-items: center; gap: 8px; font-size: 12px; }
   .crew i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
@@ -132,10 +173,10 @@
   .ind b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
   .snapbar { background: #b48cff; color: #0a0820; text-align: center; padding: 6px 10px; font-size: 12px; font-weight: 700; }
   .hero { display: flex; gap: 14px; align-items: center; }
-  .hero svg { width: 60px; height: 72px; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--c)); flex: none; }
+  .hero svg { width: 60px; height: 72px; filter: drop-shadow(0 0 6px var(--c)); flex: none; }
   @media (max-width: 1100px) { .shipgrid, .panels { grid-template-columns: minmax(0,1fr); } .cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-  @media (max-width: 700px) { .cards { grid-template-columns: minmax(0,1fr); } .ship { height: 760px; } .room .prop { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .agent { transition: none; } .agent.walk svg { animation: none; } }
+  @media (max-width: 700px) { .cards { grid-template-columns: minmax(0,1fr); } .ship { height: 720px; } .room .prop { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .agent svg *, .tube::after, .hub::before { animation: none !important; } }
 </style>
 
 </head>
@@ -234,11 +275,50 @@ const THEMES = {
           pal: { y: "#ffd23f", f: "#f2c9a0", e: "#15132e", b: "#3d8bff", t: "#aab4c8", k: "#55607a" },
           art: ["...yyyy...","..yyyyyy..","...ffff...","...fefe...","...ffff...","..bbbbbb.t",".fbbbbbbft",".f.bbbb..t","...bbbb...","...b..b...","...b..b...","..kk..kk.."] },
 };
+/* ---------- vector heroes ---------- */
+// Each hero shares one rig (legs, body, arms, head) so the walk cycle works for all.
 function sprite(base) {
-  const th = theme(base); if (!th.art) return "";
-  let r = "";
-  th.art.forEach((row, y) => [...row].forEach((ch, x) => { if (th.pal[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${th.pal[ch]}"/>`; }));
-  return `<svg viewBox="0 0 10 12" shape-rendering="crispEdges">${r}</svg>`;
+  const th = theme(base), c = th.c, k = th.kit || {};
+  const skin = "#f1c7a1", dark = "#141230";
+  const leg = (x, cls) => `<g class="${cls}"><rect x="${x}" y="49" width="7" height="14" rx="3" fill="${k.legs || c}"/><rect x="${x - 1}" y="60" width="9" height="5" rx="2.5" fill="${k.boots || dark}"/></g>`;
+  const arm = (x, cls, extra = "") => `<g class="${cls}"><rect x="${x}" y="32" width="6" height="16" rx="3" fill="${k.arms || c}"/><circle cx="${x + 3}" cy="48" r="3.2" fill="${k.hands || skin}"/>${extra}</g>`;
+  const face = (y = 22) => `<circle cx="30" cy="${y}" r="10" fill="${skin}"/><g class="eyes"><rect x="31" y="${y - 2}" width="2.4" height="4" rx="1.2" fill="${dark}"/><rect x="36" y="${y - 2}" width="2.4" height="4" rx="1.2" fill="${dark}"/></g><path d="M32 ${y + 5} q3 2 6 0" stroke="${dark}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  let back = "", body = "", head = "", hold = "", fx = "";
+  switch (th.prop) {
+    case "vault": // Sentinel: armoured space soldier
+      body = `<rect x="19" y="31" width="22" height="20" rx="7" fill="${c}"/><rect x="23" y="35" width="14" height="9" rx="3" fill="#ffd27a"/><circle cx="21" cy="33" r="5" fill="#b86400"/><circle cx="39" cy="33" r="5" fill="#b86400"/>`;
+      head = `<circle cx="30" cy="20" r="12" fill="${c}"/><rect x="26" y="15" width="16" height="8" rx="4" fill="#4fd1ff" class="glow"/><rect x="28" y="16" width="5" height="2" rx="1" fill="#e6fbff"/>`;
+      hold = `<circle cx="47" cy="46" r="7" fill="#0c0a2a" stroke="${c}" stroke-width="2.5"/><text x="47" y="49.5" text-anchor="middle" font-size="9" font-weight="800" fill="${c}">₿</text>`;
+      break;
+    case "scope": // Oracle: wizard
+      body = `<path d="M18 52 L22 31 h16 L42 52 z" fill="${c}"/><rect x="21" y="40" width="18" height="3" fill="#ffd27a"/>`;
+      head = face(23) + `<path d="M19 17 h22 l-4 -3 L32 -2 L26 13 z" fill="${c}"/><rect x="17" y="15" width="26" height="4" rx="2" fill="#5a4bd6"/><circle cx="32" cy="2" r="2" fill="#ffd27a" class="twinkle"/><path d="M24 27 q6 9 12 0 v4 q-6 8 -12 0z" fill="#e8e8f5"/>`;
+      hold = `<rect x="46" y="18" width="2.5" height="40" rx="1.2" fill="#b07a45"/><path d="M47.2 8 l5 8 -5 8 -5 -8z" fill="#b8f2ff" class="glow pulse"/>`;
+      break;
+    case "sun": // Blitz: speedster
+      back = `<path class="scarf" d="M24 30 q-10 2 -18 -2 q6 6 16 6z" fill="#14f195"/>`;
+      body = `<rect x="20" y="31" width="20" height="20" rx="8" fill="${c}"/><path d="M22 34 l14 14" stroke="#14f195" stroke-width="3"/>`;
+      head = `<circle cx="30" cy="21" r="11" fill="${c}"/><rect x="25" y="17" width="17" height="7" rx="3.5" fill="#14f195" class="glow"/><path d="M19 15 l-6 -3 M19 20 l-7 0" stroke="#14f195" stroke-width="2" stroke-linecap="round"/>`;
+      fx = `<g class="speed"><path d="M2 40 h10 M0 46 h8 M4 52 h9" stroke="#14f195" stroke-width="2" stroke-linecap="round"/></g>`;
+      break;
+    case "tower": // Relay: comms robot
+      body = `<rect x="18" y="31" width="24" height="20" rx="5" fill="#1f6f86"/><rect x="22" y="35" width="16" height="9" rx="2" fill="${dark}"/><path d="M24 40 l3 -3 3 3 3 -3 3 3" stroke="${c}" stroke-width="1.5" fill="none" class="glow"/>`;
+      head = `<rect x="18" y="11" width="24" height="18" rx="6" fill="${c}"/><rect x="21" y="15" width="18" height="9" rx="4" fill="${dark}"/><g class="eyes"><circle cx="27" cy="19.5" r="2.4" fill="#b9fbff"/><circle cx="34" cy="19.5" r="2.4" fill="#b9fbff"/></g><rect x="29" y="3" width="2" height="8" fill="${c}"/><circle cx="30" cy="3" r="2.5" fill="#ff4d6d" class="blink"/>`;
+      break;
+    case "books": // Paladin: knight
+      body = `<rect x="19" y="31" width="22" height="20" rx="6" fill="${c}"/><path d="M30 33 v15 M24 39 h12" stroke="#e8f0ff" stroke-width="2.5"/>`;
+      head = `<circle cx="30" cy="20" r="11.5" fill="#b9c6e6"/><rect x="27" y="17" width="15" height="3" rx="1.5" fill="${dark}"/><rect x="33" y="21" width="2" height="6" fill="${dark}"/><path d="M26 9 q-2 -9 8 -8 q-6 3 -3 9z" fill="#ff4d6d" class="plume"/>`;
+      hold = `<path d="M43 37 h11 v8 q0 7 -5.5 10 q-5.5 -3 -5.5 -10z" fill="#e8f0ff" stroke="${c}" stroke-width="2"/><circle cx="48.5" cy="44" r="2" fill="${c}"/><circle cx="48.5" cy="49" r="1.2" fill="${c}"/>`;
+      break;
+    case "net": // Wrench: engineer
+      body = `<rect x="20" y="31" width="20" height="20" rx="6" fill="${c}"/><rect x="23" y="31" width="3" height="10" fill="#ffd23f"/><rect x="34" y="31" width="3" height="10" fill="#ffd23f"/><rect x="20" y="46" width="20" height="3" fill="#55607a"/>`;
+      head = face(23) + `<path d="M18 19 q12 -16 24 0z" fill="#ffd23f"/><rect x="16" y="18" width="28" height="3.5" rx="1.7" fill="#e6b800"/>`;
+      hold = `<g transform="rotate(-30 48 46)"><rect x="46.5" y="38" width="3" height="14" rx="1.5" fill="#aab4c8"/><path d="M44 36 a4 4 0 1 1 8 0 l-2 2 h-4z" fill="#aab4c8"/></g>`;
+      break;
+  }
+  return `<svg viewBox="0 0 60 72" overflow="visible">
+    <ellipse class="shadow" cx="30" cy="66" rx="13" ry="3" fill="#000" opacity=".35"/>${fx}
+    <g class="rig">${back}${leg(23.5, "legL")}${leg(30, "legR")}${arm(15, "armL")}<g class="torso">${body}<g class="head">${head}</g></g>${arm(39, "armR", hold)}</g></svg>`;
 }
 const PROPS = {
   vault: c => `<circle cx="50" cy="50" r="34" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="10" fill="none" stroke="${c}" stroke-width="4"/>${[0,60,120].map(a => `<line x1="50" y1="50" x2="${50 + 30 * Math.cos(a * Math.PI / 180)}" y2="${50 + 30 * Math.sin(a * Math.PI / 180)}" stroke="${c}" stroke-width="3"/><line x1="50" y1="50" x2="${50 - 30 * Math.cos(a * Math.PI / 180)}" y2="${50 - 30 * Math.sin(a * Math.PI / 180)}" stroke="${c}" stroke-width="3"/>`).join("")}<rect x="12" y="86" width="12" height="8" fill="${c}"/><rect x="28" y="86" width="12" height="8" fill="#ffe066"/>`,
@@ -260,65 +340,170 @@ async function post(url, body) { if (SNAP) return { message: "This is a snapshot
 async function postReal(url, body) { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); return r.json(); }
 function toast(r) { if (r && r.message) addFeed({ agent: "HUB", line: r.message, ts: Date.now() / 1000 }); }
 
-/* ---------- ship layout ---------- */
-const ROOM_POS = [ [3, 4], [36.5, 4], [70, 4], [3, 59], [36.5, 59], [70, 59] ]; // % left, top
-function roomCenter(i) { const [l, t] = ROOM_POS[i]; return [l + 13.5, t + 18.5]; }
+/* ---------- ship layout: rooms, doors, corridors ---------- */
+// Coordinates are % of the ship panel. Rooms sit in two rows; each has a door
+// onto a short vertical corridor that joins the main spine running through the hub.
+const RW = 25, RH = 35;
+const ROOM_POS = [ [4, 5], [37.5, 5], [71, 5], [4, 60], [37.5, 60], [71, 60] ];
+const SPINE_Y = 50, FOOT_SPINE = 52.5;
+const room = i => { const [l, t] = ROOM_POS[i]; const top = t < 50; return { l, t, cx: l + RW / 2, top, door: top ? t + RH : t, floor: top ? t + RH - 9 : t + RH - 9 }; };
+const AG = {};
 function buildShip() {
   const ship = $("ship");
-  // corridors: vertical from each room to the hub band, and a horizontal spine
-  const spine = document.createElement("div"); spine.className = "corridor"; Object.assign(spine.style, { left: "8%", right: "8%", top: "46%", height: "8%" }); ship.appendChild(spine);
-  ROOM_POS.forEach(([l, t], i) => {
-    const c = document.createElement("div"); c.className = "corridor v";
-    Object.assign(c.style, { left: (l + 11.5) + "%", width: "4%", top: (t < 50 ? 40 : 53) + "%", height: "7%" }); ship.appendChild(c);
+  ship.insertAdjacentHTML("afterbegin", `<canvas id="space"></canvas>`);
+  const add = (cls, st) => { const d = document.createElement("div"); d.className = cls; Object.assign(d.style, st); ship.appendChild(d); return d; };
+  const xs = S.agents.map((_, i) => room(i).cx);
+  add("tube h", { left: (Math.min(...xs) - 3.5) + "%", width: (Math.max(...xs) - Math.min(...xs) + 7) + "%", top: (SPINE_Y - 5) + "%", height: "10%" });
+  S.agents.forEach((a, i) => {
+    const r = room(i);
+    const y0 = r.top ? r.door - 1 : SPINE_Y + 4, y1 = r.top ? SPINE_Y - 4 : r.door + 1;
+    add("tube v", { left: (r.cx - 3.5) + "%", width: "7%", top: y0 + "%", height: (y1 - y0) + "%" });
   });
   S.agents.forEach((a, i) => {
-    const th = theme(a.base);
-    const room = document.createElement("div"); room.className = "room"; room.id = "room-" + a.base;
-    room.style.setProperty("--c", th.c);
-    Object.assign(room.style, { left: ROOM_POS[i][0] + "%", top: ROOM_POS[i][1] + "%" });
-    room.innerHTML = `<svg class="prop" viewBox="0 0 100 100">${PROPS[th.prop] ? PROPS[th.prop](th.c) : ""}</svg><div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
+    const th = theme(a.base), r = room(i);
+    const el = document.createElement("div"); el.className = "room"; el.id = "room-" + a.base;
+    el.style.setProperty("--c", th.c);
+    Object.assign(el.style, { left: r.l + "%", top: r.t + "%", width: RW + "%", height: RH + "%" });
+    el.innerHTML = `<svg class="prop" viewBox="0 0 100 100">${PROPS[th.prop] ? PROPS[th.prop](th.c) : ""}</svg><div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
       <div class="px" id="rpx-${a.base}">–</div><svg class="spark" id="rsp-${a.base}" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
       <div class="console" id="rcon-${a.base}">console</div>`;
-    room.onclick = () => openAgent(a.base);
-    ship.appendChild(room);
-    const ag = document.createElement("div"); ag.className = "agent"; ag.style.setProperty("--c", th.c);
-    ag.innerHTML = `${sprite(a.base)}<span class="nm">${th.hero ? th.hero.toUpperCase() : a.base}</span>`; ag.title = `${th.hero} (${a.base}): click for details`;
-    ag.onclick = e => { e.stopPropagation(); openAgent(a.base); }; ship.appendChild(ag);
-    agentsEls[a.base] = ag; place(a.base, "console");
+    el.onclick = () => openAgent(a.base);
+    ship.appendChild(el);
+    const door = add("door" + (r.top ? " down" : " up"), { left: (r.cx - 3.5) + "%", width: "7%", top: (r.top ? r.door - 1.6 : r.door - 1.4) + "%" });
+    door.style.setProperty("--c", th.c);
   });
+  S.agents.forEach((a, i) => {
+    const th = theme(a.base), r = room(i);
+    const el = document.createElement("div"); el.className = "agent"; el.style.setProperty("--c", th.c);
+    el.innerHTML = `<div class="flip">${sprite(a.base)}</div><span class="nm">${escapeHtml((th.hero || a.base).toUpperCase())}</span>`;
+    el.title = `${th.hero} (${a.base}): click for details`;
+    el.onclick = e => { e.stopPropagation(); openAgent(a.base); };
+    ship.appendChild(el);
+    AG[a.base] = { el, i, x: r.cx + 4, y: r.floor, path: [], zone: "room", nextThink: performance.now() + 1500 + Math.random() * 4000 };
+    positions[a.base] = "room-" + i;
+  });
+  startSpace();
+  requestAnimationFrame(tick);
 }
-function spotFor(base, where) {
-  const i = S.agents.findIndex(a => a.base === base); const [cx, cy] = roomCenter(i);
-  if (where === "console") return [cx + (Math.random() * 6 - 3), cy + 8];
-  if (where === "room") return [cx + (Math.random() * 14 - 7), cy + (Math.random() * 6 - 1)];
-  if (where === "door") return [cx, cy < 50 ? 44 : 56];
-  // hub: gather in a ring
-  const ang = (i / S.agents.length) * Math.PI * 2 + Math.random() * .4;
-  return [50 + Math.cos(ang) * 8, 50 + Math.sin(ang) * 6];
+function roomSpot(i, console_) { const r = room(i); return [console_ ? r.cx + 5 : r.l + 4 + Math.random() * (RW - 8), r.floor - (console_ ? 0 : Math.random() * 3)]; }
+function pathTo(a, target) {
+  // target: {zone:"room", i, x, y} | {zone:"spine", x}
+  const p = [], here = room(a.i);
+  const inRoom = a.zone === "room";
+  if (inRoom && target.zone === "room" && target.i === a.i) return [[target.x, target.y]];
+  if (inRoom) { p.push([here.cx, here.floor], [here.cx, here.door], [here.cx, FOOT_SPINE]); }
+  if (target.zone === "spine") { p.push([target.x, FOOT_SPINE]); return p; }
+  const t = room(target.i);
+  p.push([t.cx, FOOT_SPINE], [t.cx, t.door], [t.cx, t.floor], [target.x, target.y]);
+  return p;
 }
-function place(base, where) {
-  const [x, y] = spotFor(base, where); positions[base] = where;
-  const el = agentsEls[base]; el.classList.add("walk"); clearTimeout(el._w); el._w = setTimeout(() => el.classList.remove("walk"), 2600);
-  el.style.left = x + "%"; el.style.top = y + "%";
-}
-function wander() {
-  if (!S) return;
-  S.agents.forEach(a => {
-    const el = agentsEls[a.base]; if (!el) return;
-    const busy = a.status === "IN POSITION" || a.status === "UNAVAILABLE" || a.status === "ERROR";
-    if (busy) { if (positions[a.base] !== "console") place(a.base, "console"); return; }
+function think(a, view, now) {
+  a.nextThink = now + 5000 + Math.random() * 7000;
+  const busy = view.status === "IN POSITION" || view.status === "UNAVAILABLE" || view.status === "ERROR";
+  let target;
+  if (busy) { const [x, y] = roomSpot(a.i, true); target = { zone: "room", i: a.i, x, y }; }
+  else {
     const r = Math.random();
-    const cur = positions[a.base];
-    let next = r < .35 ? "hub" : r < .55 ? "door" : r < .8 ? "room" : "console";
-    if (cur === "hub" && next === "console") next = "door"; // walk back through the corridor
-    place(a.base, next);
-  });
+    if (r < .35) target = { zone: "spine", x: (Math.random() < .5 ? 38 : 57) + Math.random() * 5, hub: true };
+    else if (r < .5) target = { zone: "spine", x: room(Math.floor(Math.random() * 6)).cx + (Math.random() * 6 - 3) };
+    else { const [x, y] = roomSpot(a.i, r > .85); target = { zone: "room", i: a.i, x, y }; }
+  }
+  if (busy && a.zone === "room" && Math.abs(a.x - target.x) < 1 && !a.path.length) return;
+  a.path = pathTo(a, target); a.target = target;
+}
+let lastT = 0;
+function tick(now) {
+  const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
+  const ship = $("ship"), W = ship.clientWidth, H = ship.clientHeight;
+  for (const base in AG) {
+    const a = AG[base], view = S.agents.find(v => v.base === base);
+    if (now > a.nextThink && view) think(a, view, now);
+    let moving = false;
+    if (a.path.length) {
+      const [tx, ty] = a.path[0];
+      const dxp = (tx - a.x) * W / 100, dyp = (ty - a.y) * H / 100, dist = Math.hypot(dxp, dyp), step = 46 * dt;
+      if (dist <= step) { a.x = tx; a.y = ty; a.path.shift(); }
+      else { a.x += (dxp / dist) * step * 100 / W; a.y += (dyp / dist) * step * 100 / H; }
+      moving = true;
+      if (Math.abs(dxp) > 1) a.el.classList.toggle("left", dxp < 0);
+      if (!a.path.length && a.target) { a.zone = a.target.zone; positions[base] = a.target.zone === "room" ? "room-" + a.i : a.target.hub ? "hub" : "spine"; }
+      else if (a.path.length && a.zone === "room" && a.y > room(a.i).door - 0.5 === room(a.i).top) positions[base] = "corridor";
+    }
+    a.el.classList.toggle("walk", moving);
+    a.el.style.left = a.x + "%"; a.el.style.top = a.y + "%";
+    a.el.style.zIndex = 5 + Math.round(a.y);
+  }
+  requestAnimationFrame(tick);
 }
 function say(base, text) {
-  const el = agentsEls[base]; if (!el) return;
+  const el = AG[base] && AG[base].el; if (!el) return;
   el.querySelector(".bubble")?.remove();
   const b = document.createElement("div"); b.className = "bubble"; b.textContent = text; el.appendChild(b);
   setTimeout(() => b.remove(), 6500);
+}
+
+/* ---------- space: stars, a passing planet, a black hole ---------- */
+function startSpace() {
+  const cv = $("space"), ctx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, stars = [], planet = null, planetWait = 4, t0 = performance.now(), last = t0;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  function size() {
+    W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stars = Array.from({ length: Math.round(W * H / 2600) }, () => { const z = Math.random(); return { x: Math.random() * W, y: Math.random() * H, z, tw: Math.random() * 6.28 }; });
+  }
+  new ResizeObserver(size).observe(cv); size();
+  function newPlanet() {
+    const r = 26 + Math.random() * 40, hues = [[255, 140, 90], [90, 190, 255], [190, 120, 255], [120, 230, 170], [255, 200, 110]];
+    const col = hues[Math.floor(Math.random() * hues.length)];
+    return { x: W + r * 2, y: H * (.12 + Math.random() * .76), r, col, ring: Math.random() < .5, v: 7 + Math.random() * 6, tilt: -.35 + Math.random() * .3 };
+  }
+  function drawPlanet(p) {
+    const [r, g, b] = p.col;
+    if (p.ring) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.tilt); ctx.strokeStyle = `rgba(${r},${g},${b},.45)`; ctx.lineWidth = p.r * .12;
+      ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.9, p.r * .45, 0, Math.PI, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    const gr = ctx.createRadialGradient(p.x - p.r * .4, p.y - p.r * .4, p.r * .1, p.x, p.y, p.r);
+    gr.addColorStop(0, `rgb(${Math.min(255, r + 60)},${Math.min(255, g + 60)},${Math.min(255, b + 60)})`); gr.addColorStop(.7, `rgb(${r * .6 | 0},${g * .6 | 0},${b * .6 | 0})`); gr.addColorStop(1, `rgb(${r * .2 | 0},${g * .2 | 0},${b * .25 | 0})`);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.clip(); ctx.globalAlpha = .18; ctx.fillStyle = "#fff";
+    for (let k = -2; k <= 2; k++) ctx.fillRect(p.x - p.r, p.y + k * p.r * .3, p.r * 2, p.r * .08); ctx.restore();
+    if (p.ring) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.tilt); ctx.strokeStyle = `rgba(${r},${g},${b},.6)`; ctx.lineWidth = p.r * .12;
+      ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.9, p.r * .45, 0, 0, Math.PI); ctx.stroke(); ctx.restore(); }
+  }
+  function drawBlackHole(t) {
+    const x = W * .955, y = H * .5, r = Math.min(46, H * .07);
+    const halo = ctx.createRadialGradient(x, y, r, x, y, r * 4); halo.addColorStop(0, "rgba(255,150,60,.35)"); halo.addColorStop(1, "rgba(120,60,255,0)");
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 6.283); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-.25);
+    for (let k = 0; k < 3; k++) {
+      ctx.strokeStyle = ["rgba(255,190,90,.85)", "rgba(255,120,60,.55)", "rgba(200,90,255,.35)"][k]; ctx.lineWidth = [5, 3, 2][k];
+      ctx.setLineDash([r * .9, r * .35]); ctx.lineDashOffset = -t * (40 + k * 25);
+      ctx.beginPath(); ctx.ellipse(0, 0, r * (2.2 + k * .45), r * (.55 + k * .12), 0, 0, 6.283); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.restore();
+    ctx.strokeStyle = "rgba(255,220,160,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * 1.08, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-.25); ctx.strokeStyle = "rgba(255,190,90,.9)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 2.2, r * .55, 0, 0, Math.PI); ctx.stroke(); ctx.restore();
+  }
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
+    ctx.clearRect(0, 0, W, H);
+    const neb = ctx.createRadialGradient(W * .2, H * .3, 10, W * .2, H * .3, W * .6); neb.addColorStop(0, "rgba(90,50,200,.18)"); neb.addColorStop(1, "rgba(90,50,200,0)");
+    ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+    for (const s of stars) {
+      s.x -= (6 + s.z * s.z * 70) * dt; if (s.x < -4) { s.x = W + 4; s.y = Math.random() * H; }
+      const a = .35 + .65 * s.z * (0.75 + .25 * Math.sin(t * 2 + s.tw));
+      ctx.fillStyle = `rgba(220,225,255,${a})`;
+      const len = s.z > .85 ? 6 * s.z : 0;
+      ctx.fillRect(s.x, s.y, 1 + s.z * 1.4 + len, 1 + s.z * 1.2);
+    }
+    if (planet) { planet.x -= planet.v * dt; drawPlanet(planet); if (planet.x < -planet.r * 3) { planet = null; planetWait = 15 + Math.random() * 25; } }
+    else if ((planetWait -= dt) <= 0) planet = newPlanet();
+    drawBlackHole(t);
+    if (!still) requestAnimationFrame(frame);
+  }
+  if (still) { planet = newPlanet(); planet.x = W * .3; }
+  requestAnimationFrame(frame);
 }
 
 /* ---------- conversation (built from real readings) ---------- */
@@ -358,7 +543,8 @@ function chatter() {
   if (!avail.length) return;
   const a = avail[Math.floor(Math.random() * avail.length)];
   const text = lineFor(a); say(a.base, text); addFeed({ agent: a.base, line: text, ts: Date.now() / 1000, talk: true });
-  const others = avail.filter(o => o.base !== a.base && positions[o.base] === positions[a.base]);
+  const near = o => AG[o.base] && AG[a.base] && Math.hypot(AG[o.base].x - AG[a.base].x, AG[o.base].y - AG[a.base].y) < 18;
+  const others = avail.filter(o => o.base !== a.base && near(o));
   const pool = others.length ? others : avail.filter(o => o.base !== a.base);
   if (pool.length && Math.random() < .7) {
     const o = pool[Math.floor(Math.random() * pool.length)];
@@ -545,7 +731,6 @@ function connect() {
   ws.onclose = () => { if (S) { S.connected = false; renderTop(); } setTimeout(connect, 3000); };
 }
 setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/London" }); }, 1000);
-setInterval(wander, 7000);
 setInterval(chatter, 9000);
 setInterval(() => { if (S && !SNAP) { loadTrades(); loadLog(); } }, 30000);
 if (SNAP) {
