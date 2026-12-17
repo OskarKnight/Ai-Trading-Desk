@@ -134,6 +134,27 @@ async def week():
     return await asyncio.to_thread(desk().week)
 
 
+@app.get("/api/candles/{base}")
+async def candles(base: str):
+    a = desk().agents.get(base.upper())
+    if a is None:
+        raise HTTPException(404, "unknown agent")
+    return a.chart_candles()
+
+
+@app.get("/api/quote/{base}")
+async def quote(base: str):
+    """Live best bid/ask from Coinbase (public data), for the live chart."""
+    d = desk()
+    a = d.agents.get(base.upper())
+    if a is None or a.product is None:
+        raise HTTPException(404, "unknown or unavailable market")
+    q = await d.feed.quote(a.product_id) if hasattr(d.feed, "quote") else None
+    if q is None:
+        return {"price": a.last_price, "ts": int(time.time()), "live": False}
+    return {"price": (q.bid + q.ask) / 2, "bid": q.bid, "ask": q.ask, "ts": int(time.time()), "live": True}
+
+
 @app.get("/api/chat")
 async def chat(days: int = 7):
     return desk().db.chat(since=int(time.time()) - min(days, 31) * 86400)

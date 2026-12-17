@@ -127,7 +127,8 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0) -> dic
     state["run"] = {**runst, "day": min(day_n, days), "days": days, "steps_this_cycle": steps,
                     "finished": runst["last_t"] >= runst["end_ts"]}
     decisions = [dict(r) for r in db.decisions(limit=400)]
-    snap = {"state": state, "decisions": decisions, "trades": trades, "backtest": bt_cache["result"], "week": week}
+    charts = {a.base: a.chart_candles() for a in desk.agents.values() if a.candles}
+    snap = {"charts": charts, "state": state, "decisions": decisions, "trades": trades, "backtest": bt_cache["result"], "week": week}
     db.conn.close()
 
     # save state back (copy then rename, so a half-written file never replaces a good one)

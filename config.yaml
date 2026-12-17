@@ -14,7 +14,7 @@ session_filter: false
 # Risk
 risk_pct: 0.01
 max_alloc_pct: 0.20
-max_open_positions: 2
+max_open_positions: 6
 daily_loss_limit_pct: 0.03
 # daily_loss_limit_fixed: 5   # use a fixed amount instead of a percentage
 slippage_guard_pct: 0.005
@@ -22,4 +22,5 @@ slippage_guard_pct: 0.005
 # Fees and paper trading
 fee_rate_taker: 0.006       # replace with your real Coinbase fee tier
 paper_slippage_pct: 0.0005
-paper_starting_equity: 50
+paper_starting_equity: 60
+agent_budget: 10   # each of the 6 agents gets its own 10 GBP pot

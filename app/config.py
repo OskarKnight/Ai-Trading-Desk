@@ -42,6 +42,7 @@ class Config:
     slippage_guard_pct: float = 0.005
     paper_slippage_pct: float = 0.0005
     paper_starting_equity: float = 1000.0
+    agent_budget: float = 0.0  # >0: each agent trades only its own pot (budget + its realised P/L)
     env_mode: str = "paper"
     secrets: dict[str, str] = field(default_factory=dict, repr=False)
 

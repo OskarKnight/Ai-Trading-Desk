@@ -63,6 +63,7 @@ class AgentView:
     ind: dict | None = None  # latest indicator values, for the dashboard
     position: dict | None = None
     blocker: str = ""  # the main reason it isn't buying, in plain English
+    pot: float | None = None  # this agent's own money (budget + realised P/L)
 
 
 def _round_price(p: float, inc: Decimal, down: bool = True) -> float:
@@ -93,6 +94,18 @@ class Agent:
     @property
     def last_price(self) -> float | None:
         return self.candles[-1].close if self.candles else None
+
+    def pot(self) -> float | None:
+        """This agent's own money: its budget plus its realised P/L (None = shared pot)."""
+        if not self.cfg.agent_budget:
+            return None
+        pnl = sum(r["pnl"] or 0 for r in self.desk.db.trades(limit=100000)
+                  if r["market"] == self.base and r["side"] == "SELL")
+        return self.cfg.agent_budget + pnl
+
+    def chart_candles(self, n: int = 288) -> list[list[float]]:
+        """Recent closed 15m candles as [start, open, high, low, close], for the price chart."""
+        return [[c.start, c.open, c.high, c.low, c.close] for c in self.candles[-n:]]
 
     def _period(self) -> int:
         return CANDLE_SECONDS * self.cfg.candle_factor
@@ -297,8 +310,12 @@ class Agent:
             est_stop = stop_price(ref, atr, self.cfg.atr_stop_mult)
             await self.desk.refresh_cash()
             bal = await self.desk.broker.balances()
+            avail = bal.quote_available
+            pot = self.pot()
+            if pot is not None:
+                avail = min(avail, pot)
             size = risk.position_size(
-                self.desk.equity(), bal.quote_available / (1 + self.cfg.fee_rate_taker), ref, est_stop,
+                self.desk.equity(), avail / (1 + self.cfg.fee_rate_taker), ref, est_stop,
                 self.cfg.risk_pct, self.cfg.max_alloc_pct, self.product.base_increment,
                 self.product.base_min_size, self.product.quote_min_size,
             )
@@ -376,6 +393,7 @@ class Agent:
             v.status, v.note = UNAVAILABLE, self.unavailable_reason
             return
         v.last_price = self.last_price
+        v.pot = self.pot()
         v.sparkline = [round(c.close, 8) for c in self.candles[-96:]]
         period = self._period()
         v.next_eval_ts = (now // period + 1) * period

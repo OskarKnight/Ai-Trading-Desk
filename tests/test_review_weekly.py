@@ -84,3 +84,18 @@ def test_db_chat_since():
     for ts in (10, 20, 30):
         db.add_chat(ts, "BTC", "decision", f"line {ts}")
     assert [m["ts"] for m in db.chat(since=20)] == [20, 30]
+
+
+def test_agent_budget_caps_each_trade_to_its_own_pot():
+    cs = _trend_candles(1500)
+    desk, clock, db, b = _desk(cs, {"agent_budget": 10.0})
+    clock["t"] = cs[400].start
+    run(desk.start())
+    for c in cs[400:]:
+        clock["t"] = c.close_time + 5
+        run(desk.run_cycle(c.close_time))
+    buys = [t for t in db.trades(10000) if t["side"] == "BUY"]
+    assert buys, "expected at least one entry"
+    for t in buys:
+        assert t["qty"] * t["price"] + t["fee"] <= 10.0 + 1e-6
+    assert desk.agents["BTC"].pot() == 10.0 + sum(t["pnl"] or 0 for t in db.trades(10000) if t["side"] == "SELL")

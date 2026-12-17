@@ -7,39 +7,39 @@
 <meta name="claude:search" content="A crypto paper-trading dashboard styled as a white spaceship, with a command hub and a themed room for each of six coin agents. Click an agent to see its price chart, indicators, entry checklist and log. Includes trade history, a decision log and backtest results.">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: dark;
-    --bg: #07061a; --hull: #0d0b26; --panel: #110e2e; --line: #2a2660; --ink: #eef0ff; --muted: #9a9cc4;
-    --green: #3dff8a; --red: #ff4d6d; --blue: #4fa3ff; --amber: #ffc53d; --shadow: 0 0 0 1px #1d1a48, 0 12px 40px rgba(0,0,0,.45);
-    --radius: 16px; --pix: "Press Start 2P", ui-monospace, monospace;
+    --bg: #000000; --hull: #010801; --panel: #020c04; --line: #0e3b18; --ink: #c9ffd6; --muted: #5fae74;
+    --green: #00ff41; --red: #ff4d6d; --blue: #2bd9a0; --amber: #ffc53d; --shadow: 0 0 0 1px #0a2611, 0 12px 40px rgba(0,0,0,.45);
+    --radius: 16px; --pix: "Share Tech Mono", ui-monospace, Consolas, monospace;
   }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; font: 14px/1.5 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); overflow-x: clip;
-         background: radial-gradient(1000px 500px at 50% -150px, #1b1650 0%, var(--bg) 65%) fixed; }
-  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(#ffffff22 1px, transparent 1px); background-size: 3px 3px; opacity: .25; }
-  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #17143b; padding: 8px 14px; color: var(--ink); min-height: 38px; }
-  button:hover { border-color: #5b55b8; box-shadow: 0 0 12px #5b55b855; }
+         background: radial-gradient(1000px 500px at 50% -150px, #032a10 0%, var(--bg) 65%) fixed; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(#00ff4114 1px, transparent 1px); background-size: 3px 3px; opacity: .25; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #03140a; padding: 8px 14px; color: var(--ink); min-height: 38px; }
+  button:hover { border-color: #1f8f3f; box-shadow: 0 0 12px #1f8f3f55; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   button.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; box-shadow: 0 0 16px #ff4d6d66; }
   button.danger.ghost { background: transparent; color: var(--red); }
-  button.primary { background: var(--blue); border-color: var(--blue); color: #05051a; font-weight: 700; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #000000; font-weight: 700; }
   a { color: inherit; }
   .wrap { max-width: 1320px; margin: 0 auto; padding: 16px 20px 60px; }
   .pix { font-family: var(--pix); letter-spacing: 1px; }
 
-  .top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); background: rgba(9,8,30,.85); border-bottom: 1px solid var(--line); }
+  .top { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); background: rgba(0,8,2,.88); border-bottom: 1px solid var(--line); }
   .top .wrap { display: flex; gap: 22px; align-items: center; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-  .brand { font-family: var(--pix); font-size: 12px; display: flex; align-items: center; gap: 10px; color: #fff; text-shadow: 0 0 10px #7c6cff; }
-  .brand .logo { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #7c6cff; box-shadow: 0 0 12px #7c6cff; display: grid; place-items: center; font-size: 12px; }
+  .brand { font-family: var(--pix); font-size: 12px; display: flex; align-items: center; gap: 10px; color: #fff; text-shadow: 0 0 10px #00ff41; }
+  .brand .logo { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #00ff41; box-shadow: 0 0 12px #00ff41; display: grid; place-items: center; font-size: 12px; }
   .badge { padding: 5px 10px; border-radius: 6px; font-family: var(--pix); font-size: 9px; }
-  .badge.paper { color: var(--blue); border: 1px solid var(--blue); box-shadow: 0 0 10px #4fa3ff55; }
+  .badge.paper { color: var(--blue); border: 1px solid var(--blue); box-shadow: 0 0 10px #2bd9a055; }
   .badge.live { background: var(--red); color: #fff; }
   .stat { display: flex; flex-direction: column; }
   .stat .k { font-family: var(--pix); font-size: 7px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
   .stat .v { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
-  .meter { width: 140px; height: 6px; border-radius: 99px; background: #221f4d; overflow: hidden; margin-top: 4px; }
+  .meter { width: 140px; height: 6px; border-radius: 99px; background: #0a2a12; overflow: hidden; margin-top: 4px; }
   .meter > div { height: 100%; background: var(--green); box-shadow: 0 0 8px currentColor; transition: width .5s; }
   .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--green); box-shadow: 0 0 8px currentColor; }
   .spacer { flex: 1; }
@@ -47,46 +47,46 @@
   .banner { border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; font-weight: 600; }
   .banner.red { background: #3a0c1c; color: #ffb3c1; border: 1px solid var(--red); box-shadow: 0 0 14px #ff4d6d44; }
   .banner.amber { background: #2e2408; color: #ffe08a; border: 1px solid #6b5412; }
-  .banner.blue { background: #0d1d3d; color: #b9d8ff; border: 1px solid #23457a; }
+  .banner.blue { background: #03200d; color: #a8f0bb; border: 1px solid #14602c; }
 
   h2 { font-family: var(--pix); font-size: 11px; margin: 0 0 12px; letter-spacing: 2px; color: #fff; }
   h3, h4 { font-family: var(--pix); font-size: 11px; letter-spacing: 1px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
 
   .shipgrid { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 16px; margin-top: 16px; }
-  .ship { position: relative; height: 600px; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 90% at 30% 20%, #120d3a, #04030f 70%); border: 1px solid var(--line); box-shadow: var(--shadow); isolation: isolate; }
+  .ship { position: relative; height: 600px; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 90% at 30% 20%, #010d04, #000000 70%); border: 1px solid var(--line); box-shadow: var(--shadow); isolation: isolate; }
   #space { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
-  .tube { position: absolute; z-index: 1; background: linear-gradient(180deg, #1b1846 0%, #2b2766 18%, #15123a 50%, #2b2766 82%, #1b1846 100%);
-          border: 2px solid #4a44a6; box-shadow: 0 0 14px #4a44a655, inset 0 0 12px #000a; border-radius: 8px; }
-  .tube.v { background: linear-gradient(90deg, #1b1846 0%, #2b2766 18%, #15123a 50%, #2b2766 82%, #1b1846 100%); border-radius: 0; }
-  .tube::before { content: ""; position: absolute; inset: 6px; border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 22px, #3a35860f 22px 24px); }
+  .tube { position: absolute; z-index: 1; background: linear-gradient(180deg, #041a0a 0%, #0a2e14 18%, #031207 50%, #0a2e14 82%, #041a0a 100%);
+          border: 2px solid #1a7a35; box-shadow: 0 0 14px #1a7a3555, inset 0 0 12px #000a; border-radius: 8px; }
+  .tube.v { background: linear-gradient(90deg, #041a0a 0%, #0a2e14 18%, #031207 50%, #0a2e14 82%, #041a0a 100%); border-radius: 0; }
+  .tube::before { content: ""; position: absolute; inset: 6px; border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 22px, #00ff410f 22px 24px); }
   .tube.h::after { content: ""; position: absolute; left: 10px; right: 10px; top: 4px; height: 3px; border-radius: 3px;
-                   background: repeating-linear-gradient(90deg, #7cf4ff 0 6px, transparent 6px 26px); opacity: .7; animation: run 2.4s linear infinite; }
+                   background: repeating-linear-gradient(90deg, #7dff9a 0 6px, transparent 6px 26px); opacity: .7; animation: run 2.4s linear infinite; }
   .tube.h > i { display: none; }
   @keyframes run { to { background-position: 52px 0; } }
-  .door { position: absolute; height: 3%; z-index: 4; border-radius: 3px; background: #0a0822; border-left: 3px solid var(--c); border-right: 3px solid var(--c);
+  .door { position: absolute; height: 3%; z-index: 4; border-radius: 3px; background: #010601; border-left: 3px solid var(--c); border-right: 3px solid var(--c);
           box-shadow: 0 0 10px var(--c); overflow: hidden; }
-  .door::before, .door::after { content: ""; position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #2b2766, #3d3890); transition: transform .4s; }
+  .door::before, .door::after { content: ""; position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #0a2e14, #0f4a20); transition: transform .4s; }
   .door::before { left: 0; transform: translateX(-88%); } .door::after { right: 0; transform: translateX(88%); }
   .hub { position: absolute; left: 50%; top: 50%; width: 190px; height: 76px; transform: translate(-50%, -50%); border-radius: 38px; z-index: 2;
-         background: radial-gradient(circle at 50% 35%, #2a2170, #120f35 70%); border: 2px solid #b48cff; box-shadow: 0 0 22px #b48cff88, inset 0 0 18px #b48cff44; display: grid; place-items: center; text-align: center; }
-  .hub::before { content: ""; position: absolute; inset: -8px; border-radius: 46px; border: 1px dashed #b48cff66; animation: spin 30s linear infinite; }
+         background: radial-gradient(circle at 50% 35%, #0b3a18, #020c04 70%); border: 2px solid #00ff41; box-shadow: 0 0 22px #00ff4188, inset 0 0 18px #00ff4144; display: grid; place-items: center; text-align: center; }
+  .hub::before { content: ""; position: absolute; inset: -8px; border-radius: 46px; border: 1px dashed #00ff4166; animation: spin 30s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .hub .t { font-family: var(--pix); font-size: 10px; color: #e6d9ff; text-shadow: 0 0 8px #b48cff; }
+  .hub .t { font-family: var(--pix); font-size: 10px; color: #c9ffd6; text-shadow: 0 0 8px #00ff41; }
   .hub .s { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .room { position: absolute; z-index: 3; border-radius: 12px; background: rgba(10, 8, 36, .72); backdrop-filter: blur(2px); border: 3px solid var(--c, #ccd);
+  .room { position: absolute; z-index: 3; border-radius: 12px; background: rgba(0, 10, 3, .78); backdrop-filter: blur(2px); border: 3px solid var(--c, #ccd);
           box-shadow: 0 0 14px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; cursor: pointer; transition: box-shadow .2s; }
   .room:hover { box-shadow: 0 0 28px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 35%, transparent); }
   .room::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 12%, transparent)); }
   .room .prop { position: absolute; right: 8px; bottom: 34px; width: 42%; height: 50%; opacity: .9; filter: drop-shadow(0 0 4px var(--c)); }
   .room .hdr { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; align-items: center; gap: 8px; }
-  .tick { font-family: var(--pix); font-size: 8px; color: #05051a; background: var(--c); border-radius: 4px; padding: 4px 6px; box-shadow: 0 0 8px var(--c); }
+  .tick { font-family: var(--pix); font-size: 8px; color: #000000; background: var(--c); border-radius: 4px; padding: 4px 6px; box-shadow: 0 0 8px var(--c); }
   .room .name { font-family: var(--pix); font-size: 8px; color: var(--c); text-shadow: 0 0 6px var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .st { margin-left: auto; font-family: var(--pix); font-size: 6px; padding: 4px 6px; border-radius: 4px; background: #1b1846; color: #b9bbe6; white-space: nowrap; }
+  .st { margin-left: auto; font-family: var(--pix); font-size: 6px; padding: 4px 6px; border-radius: 4px; background: #041a0a; color: #8fd9a3; white-space: nowrap; }
   .st.IN { background: #0b3b25; color: var(--green); } .st.PAUSED { background: #3b2c06; color: var(--amber); }
   .st.UNAVAILABLE, .st.ERROR { background: #3a0c1c; color: #ff8fa3; }
   .room .console { position: absolute; left: 10px; padding: 0 8px; white-space: nowrap; bottom: 8px; height: 22px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
-                   display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 6.5px; color: var(--c); background: #0a0822; }
+                   display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 6.5px; color: var(--c); background: #010601; }
   .room.bottom .console { bottom: 8px; }
   .room .px { position: absolute; left: 10px; top: 36px; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; color: #fff; }
   .room .spark { position: absolute; left: 10px; top: 62px; width: 46%; height: 30px; }
@@ -103,6 +103,7 @@
   svg .rig { animation: breathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
   svg .head { animation: look 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 90%; }
   svg .eyes { animation: blinkEye 4.5s infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  svg .glint { animation: glowp 3s ease-in-out infinite; }
   svg .glow { animation: glowp 2.4s ease-in-out infinite; } svg .pulse { animation: glowp 1.4s ease-in-out infinite; }
   svg .blink { animation: glowp .9s steps(2) infinite; } svg .twinkle { animation: glowp 1.8s ease-in-out infinite; }
   svg .plume { transform-box: fill-box; transform-origin: 100% 100%; animation: sway 2.6s ease-in-out infinite; }
@@ -126,7 +127,7 @@
   @keyframes sway { 50% { transform: rotate(10deg); } }
   @keyframes flutter { to { transform: skewY(8deg) scaleX(1.1); } }
   @keyframes dash { from { transform: translateX(0); } to { transform: translateX(-6px); } }
-  .bubble { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; background: #f4f2ff; color: #10102a;
+  .bubble { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; background: #d9ffe2; color: #001a07;
             border: 2px solid var(--c); border-radius: 8px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; line-height: 1.3; z-index: 99; animation: pop .25s ease-out; }
   .bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--c); border-bottom: 0; }
   @keyframes pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
@@ -139,8 +140,8 @@
   .crew span { color: var(--muted); }
   .comms .feed { overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
   .msg { display: flex; gap: 8px; align-items: flex-start; }
-  .msg .av { flex: 0 0 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-family: var(--pix); font-size: 5px; color: #05051a; background: var(--c); box-shadow: 0 0 6px var(--c); }
-  .msg .b { background: #191540; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
+  .msg .av { flex: 0 0 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-family: var(--pix); font-size: 5px; color: #000000; background: var(--c); box-shadow: 0 0 6px var(--c); }
+  .msg .b { background: #04150a; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
   .msg .tm { font-size: 10px; color: var(--muted); }
   .note { font-size: 12px; color: var(--muted); }
 
@@ -157,51 +158,79 @@
 
   .panels { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 16px; margin-top: 16px; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #221f4d; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #0a2a12; }
   th { color: var(--muted); font-family: var(--pix); font-weight: 400; font-size: 7px; letter-spacing: 1px; }
   .pnlpos { color: var(--green); font-weight: 700; } .pnlneg { color: var(--red); font-weight: 700; }
   .log { max-height: 320px; overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .log div { padding: 4px 0; border-bottom: 1px dashed #221f4d; }
+  .log div { padding: 4px 0; border-bottom: 1px dashed #0a2a12; }
   .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   input, select { font: inherit; font-size: 16px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0c0a24; color: var(--ink); }
   #btChart { height: 240px; margin-top: 10px; }
   .flag { color: var(--red); font-weight: 700; }
   .week { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .week li { background: #151236; border: 1px solid #241f58; border-radius: 12px; padding: 10px 12px; }
+  .week li { background: #031208; border: 1px solid #0d3518; border-radius: 12px; padding: 10px 12px; }
   .week .day { font-family: var(--pix); font-size: 9px; color: #fff; margin-right: 8px; }
   .week .row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
   .week .lbl { font-size: 11px; color: var(--muted); width: 44px; }
   .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .chip.up { background: #0f3324; color: var(--green); } .chip.dn { background: #3a1222; color: #ff8fa3; }
   .chip i { font-style: normal; opacity: .7; font-size: 11px; }
-  .week .honest { font-size: 12px; color: #c9cbef; margin-top: 6px; }
+  .week .honest { font-size: 12px; color: #a8f0bb; margin-top: 6px; }
   .dayhdr { font-family: var(--pix); font-size: 8px; color: var(--muted); text-align: center; margin: 6px 0 2px; letter-spacing: 1px; }
-  .msg.review .b { border-left: 3px solid var(--amber); } .msg.recap .b { border-left: 3px solid #b48cff; }
+  .msg.review .b { border-left: 3px solid var(--amber); } .msg.recap .b { border-left: 3px solid #00ff41; }
   .msg.trade .b { border-left: 3px solid var(--green); } .msg.decision .b { opacity: .8; }
-  .status-line { font-size: 15px; font-weight: 600; background: #191540; border-radius: 10px; padding: 10px 12px; margin: 10px 0; border-left: 4px solid var(--c); }
+  .status-line { font-size: 15px; font-weight: 600; background: #04150a; border-radius: 10px; padding: 10px 12px; margin: 10px 0; border-left: 4px solid var(--c); }
   .wk { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .wk td, .wk th { padding: 6px 4px; border-bottom: 1px solid #221f4d; text-align: left; vertical-align: top; }
+  .wk td, .wk th { padding: 6px 4px; border-bottom: 1px solid #0a2a12; text-align: left; vertical-align: top; }
   .wk th { font-size: 11px; color: var(--muted); font-weight: 600; }
   .stats3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 8px 0; }
-  .stats3 div { background: #191540; border-radius: 8px; padding: 6px 8px; font-size: 11px; color: var(--muted); }
+  .stats3 div { background: #04150a; border-radius: 8px; padding: 6px 8px; font-size: 11px; color: var(--muted); }
   .stats3 b { display: block; font-size: 16px; color: var(--ink); }
   details.more summary { cursor: pointer; font-family: var(--pix); font-size: 9px; margin: 12px 0 6px; color: var(--muted); }
   .dlgchat { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
-  dialog { background: var(--panel); color: var(--ink); border: 2px solid var(--c, var(--line)); border-radius: 14px; box-shadow: 0 0 30px color-mix(in srgb, var(--c, #7c6cff) 50%, transparent); padding: 20px; max-width: 420px; }
+  dialog { background: var(--panel); color: var(--ink); border: 2px solid var(--c, var(--line)); border-radius: 14px; box-shadow: 0 0 30px color-mix(in srgb, var(--c, #00ff41) 50%, transparent); padding: 20px; max-width: 420px; }
   dialog::backdrop { background: rgba(3,2,15,.7); }
   .ind { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 10px 0; }
-  .ind div { background: #191540; border-radius: 8px; padding: 6px 8px; font-size: 12px; color: var(--muted); }
+  .ind div { background: #04150a; border-radius: 8px; padding: 6px 8px; font-size: 12px; color: var(--muted); }
   .ind b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .snapbar { background: #b48cff; color: #0a0820; text-align: center; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+  .snapbar { background: #00ff41; color: #0a0820; text-align: center; padding: 6px 10px; font-size: 12px; font-weight: 700; }
   .hero { display: flex; gap: 14px; align-items: center; }
   .hero svg { width: 60px; height: 72px; filter: drop-shadow(0 0 6px var(--c)); flex: none; }
   @media (max-width: 1100px) { .shipgrid, .panels { grid-template-columns: minmax(0,1fr); } .cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
   @media (max-width: 700px) { .cards { grid-template-columns: minmax(0,1fr); } .ship { height: 720px; } .room .prop { display: none; } }
   @media (prefers-reduced-motion: reduce) { .agent svg *, .tube::after, .hub::before { animation: none !important; } }
+
+  /* ---------- Matrix theme ---------- */
+  body { background: #000; color: var(--ink); }
+  #rain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+  body::before { display: none; }
+  .card, dialog { background: rgba(1, 12, 4, .86); }
+  .ship { background: rgba(0, 6, 2, .55); border-color: #0e3b18; }
+  #space { display: none; }
+  .brand, h2, h3, h4, .hub .t { color: #00ff41; text-shadow: 0 0 8px #00ff4199; }
+  h2 { font-size: 15px; } h3, h4 { font-size: 13px; }
+  .brand { font-size: 16px; } .badge { font-size: 12px; } .stat .k { font-size: 10px; }
+  .tick { font-size: 11px; color: #000; } .room .name { font-size: 12px; } .st { font-size: 9px; }
+  .room .console { font-size: 10px; } .agent .nm { font-size: 9.5px; } .crew b { font-size: 11px; }
+  .msg .av { font-size: 8px; color: #000; } .dayhdr { font-size: 11px; } .week .day { font-size: 12px; color: #00ff41; }
+  details.more summary { font-size: 11px; } .hub .t { font-size: 13px; }
+  .price, .room .px, .stat .v { font-family: var(--pix); color: #d9ffe2; }
+  .bubble { background: #001a07; color: #c9ffd6; }
+  .snapbar { background: #00ff41; color: #000; }
+  .tube, .tube.v { background: linear-gradient(180deg, #021006, #06240e 50%, #021006); border-color: #0f5a25; box-shadow: 0 0 10px #00ff4122, inset 0 0 12px #000c; }
+  .tube.v { background: linear-gradient(90deg, #021006, #06240e 50%, #021006); }
+  .tube.h::after { background: repeating-linear-gradient(90deg, #00ff41 0 6px, transparent 6px 26px); }
+  .door::before, .door::after { background: linear-gradient(90deg, #06240e, #0f4a20); }
+  .chip.up { background: #003d12; color: #00ff41; }
+  #liveTag { font-family: var(--pix); font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid #0f5a25; color: var(--muted); }
+  #liveTag.on { color: #00ff41; border-color: #00ff41; box-shadow: 0 0 8px #00ff4166; }
+  #liveTag.on::before { content: "● "; animation: glowp 1s infinite; }
+  #agentChart { height: 260px; margin-top: 6px; border: 1px solid #0e3b18; border-radius: 10px; overflow: hidden; }
 </style>
 
 </head>
 <body>
+<canvas id="rain" aria-hidden="true"></canvas>
 <div class="top"><div class="wrap">
   <div class="brand"><div class="logo">✦</div> STARSHIP DESK</div>
   <span id="mode" class="badge paper">PAPER</span>
@@ -283,79 +312,67 @@
 
 <script>
 const THEMES = {
-  BTC:  { c: "#ff9f1c", room: "The Vault",      hero: "Sentinel",  vibe: "Armoured space soldier. Won't move without a proper trend.", prop: "vault",
+  BTC:  { c: "#39ff14", room: "The Vault",      hero: "Sentinel",  vibe: "Senior agent. Briefcase never opens without a proper trend.", prop: "vault",
           pal: { o: "#ff9f1c", d: "#a85d00", v: "#4fd1ff", y: "#ffe066" },
           art: ["...oooo...","..oooooo..","..ovvvvo..","..ovvvvo..","...oooo...",".ddoooodd.","oddoyyoddo","o.dooood.o","o.dooood.o","...dd.dd..","...oo.oo..","..ooo.ooo."] },
-  ETH:  { c: "#8c7bff", room: "Observatory",    hero: "Oracle",    vibe: "Star-gazing wizard. Checks every number twice.", prop: "scope",
+  ETH:  { c: "#00ff9c", room: "Observatory",    hero: "Oracle",    vibe: "Analyst. Reads the code behind every candle, twice.", prop: "scope",
           pal: { p: "#8c7bff", f: "#f2c9a0", e: "#15132e", c: "#b8f2ff", s: "#b07a45" },
           art: ["....pp...c","...ppp..cc","..ppppp..s",".ppppppp.s","...fff...s","...fef...s","..ppppp.ss",".ppppppp.s",".ppppppp.s",".ppppppp.s","..ppppp..s","..ff.ff..s"] },
-  SOL:  { c: "#c04bff", room: "Solar Lab",      hero: "Blitz",     vibe: "Speedster. Talks fast, but the rules keep it honest.", prop: "sun",
+  SOL:  { c: "#a6ff00", room: "Solar Lab",      hero: "Blitz",     vibe: "Fast talker. The rules keep it honest.", prop: "sun",
           pal: { m: "#c04bff", g: "#14f195" },
           art: ["...mmmm...","..mmmmmm..","..mgggmm..","...mmmm...","g.mmmmmm..","gg.mmmmmm.","g..mmmm.m.","...gggg...","...mmmm...","..mm..mm..",".mm....mm.","gg......gg"] },
-  XRP:  { c: "#22e3ff", room: "Comms Tower",    hero: "Relay",     vibe: "Radio robot. Always on the airwaves.", prop: "tower",
+  XRP:  { c: "#00e0a0", room: "Comms Tower",    hero: "Relay",     vibe: "Operator. Always on the line.", prop: "tower",
           pal: { t: "#22e3ff", e: "#ffffff", a: "#ff4d6d", l: "#b9fbff" },
           art: ["....a.....","....t.....","..tttttt..","..tettet..","..tttttt..","...tttt...",".tttttttt.","t.tttttt.t","t.tllllt.t","..tttttt..","..t....t..",".tt....tt."] },
-  ADA:  { c: "#4f7bff", room: "Library",        hero: "Paladin",   vibe: "Patient knight. Happy to wait for the right setup.", prop: "books",
-          pal: { b: "#4f7bff", r: "#ff4d6d", k: "#0c0a2a", w: "#e8f0ff", s: "#c0c8d8" },
+  ADA:  { c: "#ccff33", room: "Library",        hero: "Paladin",   vibe: "Patient agent. Happy to wait for the right setup.", prop: "books",
+          pal: { b: "#4f7bff", r: "#ff4d6d", k: "#020a03", w: "#e8f0ff", s: "#c0c8d8" },
           art: ["....rr....","...bbbb...","..bbbbbb..","..bkkkkb..","..bbbbbb..","w.bbbbbb.s","ww.bbbb..s","ww.bbbb..s","w..bbbb..s","...b..b...","...b..b...","..bb..bb.."] },
-  LINK: { c: "#3d8bff", room: "Network Room",   hero: "Wrench",    vibe: "Engineer. Connects the dots between the others.", prop: "net",
+  LINK: { c: "#00ffcc", room: "Network Room",   hero: "Wrench",    vibe: "Fixer. Connects the dots between the others.", prop: "net",
           pal: { y: "#ffd23f", f: "#f2c9a0", e: "#15132e", b: "#3d8bff", t: "#aab4c8", k: "#55607a" },
           art: ["...yyyy...","..yyyyyy..","...ffff...","...fefe...","...ffff...","..bbbbbb.t",".fbbbbbbft",".f.bbbb..t","...bbbb...","...b..b...","...b..b...","..kk..kk.."] },
 };
 /* ---------- vector heroes ---------- */
 // Each hero shares one rig (legs, body, arms, head) so the walk cycle works for all.
 function sprite(base) {
-  const th = theme(base), c = th.c, k = th.kit || {};
-  const skin = "#f1c7a1", dark = "#141230";
-  const leg = (x, cls) => `<g class="${cls}"><rect x="${x}" y="49" width="7" height="14" rx="3" fill="${k.legs || c}"/><rect x="${x - 1}" y="60" width="9" height="5" rx="2.5" fill="${k.boots || dark}"/></g>`;
-  const arm = (x, cls, extra = "") => `<g class="${cls}"><rect x="${x}" y="32" width="6" height="16" rx="3" fill="${k.arms || c}"/><circle cx="${x + 3}" cy="48" r="3.2" fill="${k.hands || skin}"/>${extra}</g>`;
-  const face = (y = 22) => `<circle cx="30" cy="${y}" r="10" fill="${skin}"/><g class="eyes"><rect x="31" y="${y - 2}" width="2.4" height="4" rx="1.2" fill="${dark}"/><rect x="36" y="${y - 2}" width="2.4" height="4" rx="1.2" fill="${dark}"/></g><path d="M32 ${y + 5} q3 2 6 0" stroke="${dark}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
-  let back = "", body = "", head = "", hold = "", fx = "";
-  switch (th.prop) {
-    case "vault": // Sentinel: armoured space soldier
-      body = `<rect x="19" y="31" width="22" height="20" rx="7" fill="${c}"/><rect x="23" y="35" width="14" height="9" rx="3" fill="#ffd27a"/><circle cx="21" cy="33" r="5" fill="#b86400"/><circle cx="39" cy="33" r="5" fill="#b86400"/>`;
-      head = `<circle cx="30" cy="20" r="12" fill="${c}"/><rect x="26" y="15" width="16" height="8" rx="4" fill="#4fd1ff" class="glow"/><rect x="28" y="16" width="5" height="2" rx="1" fill="#e6fbff"/>`;
-      hold = `<circle cx="47" cy="46" r="7" fill="#0c0a2a" stroke="${c}" stroke-width="2.5"/><text x="47" y="49.5" text-anchor="middle" font-size="9" font-weight="800" fill="${c}">₿</text>`;
-      break;
-    case "scope": // Oracle: wizard
-      body = `<path d="M18 52 L22 31 h16 L42 52 z" fill="${c}"/><rect x="21" y="40" width="18" height="3" fill="#ffd27a"/>`;
-      head = face(23) + `<path d="M19 17 h22 l-4 -3 L32 -2 L26 13 z" fill="${c}"/><rect x="17" y="15" width="26" height="4" rx="2" fill="#5a4bd6"/><circle cx="32" cy="2" r="2" fill="#ffd27a" class="twinkle"/><path d="M24 27 q6 9 12 0 v4 q-6 8 -12 0z" fill="#e8e8f5"/>`;
-      hold = `<rect x="46" y="18" width="2.5" height="40" rx="1.2" fill="#b07a45"/><path d="M47.2 8 l5 8 -5 8 -5 -8z" fill="#b8f2ff" class="glow pulse"/>`;
-      break;
-    case "sun": // Blitz: speedster
-      back = `<path class="scarf" d="M24 30 q-10 2 -18 -2 q6 6 16 6z" fill="#14f195"/>`;
-      body = `<rect x="20" y="31" width="20" height="20" rx="8" fill="${c}"/><path d="M22 34 l14 14" stroke="#14f195" stroke-width="3"/>`;
-      head = `<circle cx="30" cy="21" r="11" fill="${c}"/><rect x="25" y="17" width="17" height="7" rx="3.5" fill="#14f195" class="glow"/><path d="M19 15 l-6 -3 M19 20 l-7 0" stroke="#14f195" stroke-width="2" stroke-linecap="round"/>`;
-      fx = `<g class="speed"><path d="M2 40 h10 M0 46 h8 M4 52 h9" stroke="#14f195" stroke-width="2" stroke-linecap="round"/></g>`;
-      break;
-    case "tower": // Relay: comms robot
-      body = `<rect x="18" y="31" width="24" height="20" rx="5" fill="#1f6f86"/><rect x="22" y="35" width="16" height="9" rx="2" fill="${dark}"/><path d="M24 40 l3 -3 3 3 3 -3 3 3" stroke="${c}" stroke-width="1.5" fill="none" class="glow"/>`;
-      head = `<rect x="18" y="11" width="24" height="18" rx="6" fill="${c}"/><rect x="21" y="15" width="18" height="9" rx="4" fill="${dark}"/><g class="eyes"><circle cx="27" cy="19.5" r="2.4" fill="#b9fbff"/><circle cx="34" cy="19.5" r="2.4" fill="#b9fbff"/></g><rect x="29" y="3" width="2" height="8" fill="${c}"/><circle cx="30" cy="3" r="2.5" fill="#ff4d6d" class="blink"/>`;
-      break;
-    case "books": // Paladin: knight
-      body = `<rect x="19" y="31" width="22" height="20" rx="6" fill="${c}"/><path d="M30 33 v15 M24 39 h12" stroke="#e8f0ff" stroke-width="2.5"/>`;
-      head = `<circle cx="30" cy="20" r="11.5" fill="#b9c6e6"/><rect x="27" y="17" width="15" height="3" rx="1.5" fill="${dark}"/><rect x="33" y="21" width="2" height="6" fill="${dark}"/><path d="M26 9 q-2 -9 8 -8 q-6 3 -3 9z" fill="#ff4d6d" class="plume"/>`;
-      hold = `<path d="M43 37 h11 v8 q0 7 -5.5 10 q-5.5 -3 -5.5 -10z" fill="#e8f0ff" stroke="${c}" stroke-width="2"/><circle cx="48.5" cy="44" r="2" fill="${c}"/><circle cx="48.5" cy="49" r="1.2" fill="${c}"/>`;
-      break;
-    case "net": // Wrench: engineer
-      body = `<rect x="20" y="31" width="20" height="20" rx="6" fill="${c}"/><rect x="23" y="31" width="3" height="10" fill="#ffd23f"/><rect x="34" y="31" width="3" height="10" fill="#ffd23f"/><rect x="20" y="46" width="20" height="3" fill="#55607a"/>`;
-      head = face(23) + `<path d="M18 19 q12 -16 24 0z" fill="#ffd23f"/><rect x="16" y="18" width="28" height="3.5" rx="1.7" fill="#e6b800"/>`;
-      hold = `<g transform="rotate(-30 48 46)"><rect x="46.5" y="38" width="3" height="14" rx="1.5" fill="#aab4c8"/><path d="M44 36 a4 4 0 1 1 8 0 l-2 2 h-4z" fill="#aab4c8"/></g>`;
-      break;
-  }
+  // Every agent wears a black suit, white shirt, thin tie, dark glasses and an earpiece.
+  const th = theme(base), c = th.c;
+  const skin = { BTC: "#e9c4a2", ETH: "#c99a76", SOL: "#f1d0b0", XRP: "#8d6248", ADA: "#dcb48f", LINK: "#b07d5a" }[base] || "#e0b894";
+  const hair = { BTC: "#111", ETH: "#2a1a10", SOL: "#111", XRP: "#0a0a0a", ADA: "#3a2a1a", LINK: "#111" }[base] || "#111";
+  const suit = "#0b0f0c", suitHi = "#1c241e";
+  const leg = (x, cls) => `<g class="${cls}"><rect x="${x}" y="49" width="7" height="14" rx="2.5" fill="${suit}"/><rect x="${x - 1}" y="60" width="9.5" height="4.5" rx="2" fill="#000"/><rect x="${x}" y="60.5" width="5" height="1" fill="#333"/></g>`;
+  const arm = (x, cls, extra = "") => `<g class="${cls}"><rect x="${x}" y="32" width="6" height="16" rx="3" fill="${suit}"/><rect x="${x}" y="45" width="6" height="2.2" fill="#e8f5ea"/><circle cx="${x + 3}" cy="49" r="3" fill="${skin}"/>${extra}</g>`;
+  const items = {
+    vault: `<rect x="42" y="47" width="12" height="9" rx="1.5" fill="#111" stroke="${c}" stroke-width="1"/><rect x="46" y="45" width="4" height="2.5" rx="1" fill="none" stroke="#444" stroke-width="1.2"/><text x="48" y="54" text-anchor="middle" font-size="6" font-weight="800" fill="${c}">₿</text>`,
+    scope: `<rect x="44" y="40" width="9" height="13" rx="1.5" fill="#050805" stroke="${c}" stroke-width="1"/><g fill="${c}" class="glow"><rect x="46" y="42.5" width="1.2" height="2"/><rect x="48.5" y="44" width="1.2" height="2"/><rect x="51" y="42" width="1.2" height="2"/><rect x="46" y="47" width="1.2" height="2"/><rect x="50" y="48" width="1.2" height="2"/></g>`,
+    sun: ``,
+    tower: `<rect x="45" y="44" width="5" height="9" rx="1.2" fill="#111" stroke="${c}" stroke-width=".8"/><rect x="46" y="45.5" width="3" height="4" fill="${c}" class="glow"/>`,
+    books: `<rect x="43" y="44" width="11" height="13" rx="1" fill="#1a1a12"/><rect x="44" y="45" width="9" height="11" fill="#e8e2c8"/><path d="M45.5 48 h6 M45.5 50.5 h6 M45.5 53 h4" stroke="#555" stroke-width=".8"/>`,
+    net: ``,
+  };
+  const body = `<path d="M18 52 L19.5 34 q0 -4 5 -4.5 h11 q5 .5 5 4.5 L42 52 z" fill="${suit}"/>
+    <path d="M25 30 L30 40 L35 30 z" fill="#e8f5ea"/><path d="M29.2 31.5 h1.6 l.6 2 -.9 11 h-1 l-.9 -11z" fill="#050505"/>
+    <path d="M24.5 30 L30 41 L26 33 z M35.5 30 L30 41 L34 33 z" fill="${suitHi}"/>
+    <rect x="35" y="35" width="3.5" height="1.6" fill="${c}"/><circle cx="30" cy="45" r=".8" fill="#333"/><circle cx="30" cy="48.5" r=".8" fill="#333"/>`;
+  const head = `<rect x="27" y="26" width="6" height="5" fill="${skin}"/>
+    <ellipse cx="30" cy="20" rx="9.5" ry="10.5" fill="${skin}"/>
+    <path d="M20.3 18 q0 -10 9.7 -10.5 q9.7 .5 9.7 10.5 q-1.5 -5 -5 -6 q-4.5 -1.5 -9.5 0 q-3.5 1 -4.9 6z" fill="${hair}"/>
+    <g class="shades"><rect x="21.5" y="17.5" width="7.6" height="4.6" rx="2" fill="#020202"/><rect x="30.9" y="17.5" width="7.6" height="4.6" rx="2" fill="#020202"/>
+      <rect x="28.8" y="18.6" width="2.4" height="1" fill="#020202"/><rect x="22.6" y="18.2" width="3" height="1" rx=".5" fill="${c}" opacity=".55" class="glint"/><rect x="32" y="18.2" width="3" height="1" rx=".5" fill="${c}" opacity=".55" class="glint"/></g>
+    <path d="M27.5 26 q2.5 .8 5 0" stroke="#5a3a2a" stroke-width="1" fill="none" stroke-linecap="round"/>
+    <path d="M20.6 21 q-2 4 1 9 q2 3 5 2" stroke="${c}" stroke-width=".7" fill="none" opacity=".8"/><circle cx="20.6" cy="21" r="1.1" fill="#222"/>`;
   return `<svg viewBox="0 0 60 72" overflow="visible">
-    <ellipse class="shadow" cx="30" cy="66" rx="13" ry="3" fill="#000" opacity=".35"/>${fx}
-    <g class="rig">${back}${leg(23.5, "legL")}${leg(30, "legR")}${arm(15, "armL")}<g class="torso">${body}<g class="head">${head}</g></g>${arm(39, "armR", hold)}</g></svg>`;
+    <ellipse class="shadow" cx="30" cy="66" rx="13" ry="3" fill="#000" opacity=".6"/>
+    <g class="rig">${leg(23.5, "legL")}${leg(30, "legR")}${arm(15, "armL")}<g class="torso">${body}<g class="head">${head}</g></g>${arm(39, "armR", items[th.prop] || "")}</g></svg>`;
 }
 const PROPS = {
   vault: c => `<circle cx="50" cy="50" r="34" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="10" fill="none" stroke="${c}" stroke-width="4"/>${[0,60,120].map(a => `<line x1="50" y1="50" x2="${50 + 30 * Math.cos(a * Math.PI / 180)}" y2="${50 + 30 * Math.sin(a * Math.PI / 180)}" stroke="${c}" stroke-width="3"/><line x1="50" y1="50" x2="${50 - 30 * Math.cos(a * Math.PI / 180)}" y2="${50 - 30 * Math.sin(a * Math.PI / 180)}" stroke="${c}" stroke-width="3"/>`).join("")}<rect x="12" y="86" width="12" height="8" fill="${c}"/><rect x="28" y="86" width="12" height="8" fill="#ffe066"/>`,
   scope: c => `<line x1="20" y1="80" x2="75" y2="35" stroke="${c}" stroke-width="10" stroke-linecap="square"/><line x1="45" y1="60" x2="35" y2="95" stroke="${c}" stroke-width="3"/><line x1="45" y1="60" x2="60" y2="95" stroke="${c}" stroke-width="3"/>${[[15,15],[40,10],[88,20],[70,8],[92,55]].map(([x,y]) => `<rect x="${x}" y="${y}" width="4" height="4" fill="#fff"/>`).join("")}`,
   sun: c => `<circle cx="50" cy="48" r="20" fill="none" stroke="#14f195" stroke-width="4"/>${Array.from({length: 8}, (_, i) => { const a = i * Math.PI / 4; return `<line x1="${50 + 27 * Math.cos(a)}" y1="${48 + 27 * Math.sin(a)}" x2="${50 + 38 * Math.cos(a)}" y2="${48 + 38 * Math.sin(a)}" stroke="${c}" stroke-width="4"/>`; }).join("")}<rect x="18" y="88" width="64" height="6" fill="${c}"/>`,
   tower: c => `<line x1="50" y1="20" x2="30" y2="95" stroke="${c}" stroke-width="3"/><line x1="50" y1="20" x2="70" y2="95" stroke="${c}" stroke-width="3"/><line x1="38" y1="60" x2="62" y2="60" stroke="${c}" stroke-width="3"/><circle cx="50" cy="18" r="5" fill="#ff4d6d"/><path d="M30 12 Q50 -4 70 12 M22 22 Q50 -14 78 22" fill="none" stroke="${c}" stroke-width="3"/>`,
-  books: c => `<rect x="8" y="20" width="84" height="74" fill="none" stroke="${c}" stroke-width="3"/><line x1="8" y1="56" x2="92" y2="56" stroke="${c}" stroke-width="3"/>${[14,24,34,48,60,72].map((x, i) => `<rect x="${x}" y="${i % 2 ? 30 : 26}" width="8" height="${i % 2 ? 24 : 28}" fill="${["#ff4d6d","#ffd23f","#4f7bff","#3dff8a","#c04bff","#22e3ff"][i]}"/><rect x="${x + 2}" y="${i % 2 ? 64 : 62}" width="8" height="${i % 2 ? 28 : 30}" fill="${["#22e3ff","#ff9f1c","#ff4d6d","#4f7bff","#ffd23f","#3dff8a"][i]}"/>`).join("")}`,
-  net: c => { const n = [[20,25],[75,18],[50,55],[18,85],[82,80]]; return [[0,2],[1,2],[2,3],[2,4],[0,1],[3,4]].map(([a,b]) => `<line x1="${n[a][0]}" y1="${n[a][1]}" x2="${n[b][0]}" y2="${n[b][1]}" stroke="${c}" stroke-width="3"/>`).join("") + n.map(([x,y]) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="#0c0a2a" stroke="${c}" stroke-width="3"/>`).join(""); },
+  books: c => `<rect x="8" y="20" width="84" height="74" fill="none" stroke="${c}" stroke-width="3"/><line x1="8" y1="56" x2="92" y2="56" stroke="${c}" stroke-width="3"/>${[14,24,34,48,60,72].map((x, i) => `<rect x="${x}" y="${i % 2 ? 30 : 26}" width="8" height="${i % 2 ? 24 : 28}" fill="${["#ff4d6d","#ffd23f","#4f7bff","#00ff41","#c04bff","#22e3ff"][i]}"/><rect x="${x + 2}" y="${i % 2 ? 64 : 62}" width="8" height="${i % 2 ? 28 : 30}" fill="${["#22e3ff","#ff9f1c","#ff4d6d","#4f7bff","#ffd23f","#00ff41"][i]}"/>`).join("")}`,
+  net: c => { const n = [[20,25],[75,18],[50,55],[18,85],[82,80]]; return [[0,2],[1,2],[2,3],[2,4],[0,1],[3,4]].map(([a,b]) => `<line x1="${n[a][0]}" y1="${n[a][1]}" x2="${n[b][0]}" y2="${n[b][1]}" stroke="${c}" stroke-width="3"/>`).join("") + n.map(([x,y]) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="#020a03" stroke="${c}" stroke-width="3"/>`).join(""); },
 };
-const theme = b => THEMES[b] || { c: "#9a9cc4", room: b + " Room", hero: b };
+const theme = b => THEMES[b] || { c: "#5fae74", room: b + " Room", hero: b };
 const SNAP = window.SNAPSHOT || null;
 let S = null, agentsEls = {}, positions = {}, lastChatIds = new Set(), feedItems = [];
 const $ = id => document.getElementById(id);
@@ -471,66 +488,33 @@ function say(base, text) {
 
 /* ---------- space: stars, a passing planet, a black hole ---------- */
 function startSpace() {
-  const cv = $("space"), ctx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let W = 0, H = 0, stars = [], planet = null, planetWait = 4, t0 = performance.now(), last = t0;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // Falling 1s and 0s behind the whole page.
+  const cv = $("rain"), ctx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const FS = 16; let W = 0, H = 0, drops = [], last = 0;
   function size() {
-    W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    stars = Array.from({ length: Math.round(W * H / 2600) }, () => { const z = Math.random(); return { x: Math.random() * W, y: Math.random() * H, z, tw: Math.random() * 6.28 }; });
+    W = window.innerWidth; H = window.innerHeight; cv.width = W; cv.height = H;
+    drops = Array.from({ length: Math.ceil(W / FS) }, () => ({ y: Math.random() * -H / FS, v: .35 + Math.random() * .65 }));
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   }
-  new ResizeObserver(size).observe(cv); size();
-  function newPlanet() {
-    const r = 26 + Math.random() * 40, hues = [[255, 140, 90], [90, 190, 255], [190, 120, 255], [120, 230, 170], [255, 200, 110]];
-    const col = hues[Math.floor(Math.random() * hues.length)];
-    return { x: W + r * 2, y: H * (.12 + Math.random() * .76), r, col, ring: Math.random() < .5, v: 7 + Math.random() * 6, tilt: -.35 + Math.random() * .3 };
-  }
-  function drawPlanet(p) {
-    const [r, g, b] = p.col;
-    if (p.ring) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.tilt); ctx.strokeStyle = `rgba(${r},${g},${b},.45)`; ctx.lineWidth = p.r * .12;
-      ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.9, p.r * .45, 0, Math.PI, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-    const gr = ctx.createRadialGradient(p.x - p.r * .4, p.y - p.r * .4, p.r * .1, p.x, p.y, p.r);
-    gr.addColorStop(0, `rgb(${Math.min(255, r + 60)},${Math.min(255, g + 60)},${Math.min(255, b + 60)})`); gr.addColorStop(.7, `rgb(${r * .6 | 0},${g * .6 | 0},${b * .6 | 0})`); gr.addColorStop(1, `rgb(${r * .2 | 0},${g * .2 | 0},${b * .25 | 0})`);
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.clip(); ctx.globalAlpha = .18; ctx.fillStyle = "#fff";
-    for (let k = -2; k <= 2; k++) ctx.fillRect(p.x - p.r, p.y + k * p.r * .3, p.r * 2, p.r * .08); ctx.restore();
-    if (p.ring) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.tilt); ctx.strokeStyle = `rgba(${r},${g},${b},.6)`; ctx.lineWidth = p.r * .12;
-      ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.9, p.r * .45, 0, 0, Math.PI); ctx.stroke(); ctx.restore(); }
-  }
-  function drawBlackHole(t) {
-    const x = W * .955, y = H * .5, r = Math.min(46, H * .07);
-    const halo = ctx.createRadialGradient(x, y, r, x, y, r * 4); halo.addColorStop(0, "rgba(255,150,60,.35)"); halo.addColorStop(1, "rgba(120,60,255,0)");
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 6.283); ctx.fill();
-    ctx.save(); ctx.translate(x, y); ctx.rotate(-.25);
-    for (let k = 0; k < 3; k++) {
-      ctx.strokeStyle = ["rgba(255,190,90,.85)", "rgba(255,120,60,.55)", "rgba(200,90,255,.35)"][k]; ctx.lineWidth = [5, 3, 2][k];
-      ctx.setLineDash([r * .9, r * .35]); ctx.lineDashOffset = -t * (40 + k * 25);
-      ctx.beginPath(); ctx.ellipse(0, 0, r * (2.2 + k * .45), r * (.55 + k * .12), 0, 0, 6.283); ctx.stroke();
-    }
-    ctx.setLineDash([]); ctx.restore();
-    ctx.strokeStyle = "rgba(255,220,160,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * 1.08, 0, 6.283); ctx.stroke();
-    ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
-    ctx.save(); ctx.translate(x, y); ctx.rotate(-.25); ctx.strokeStyle = "rgba(255,190,90,.9)"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 2.2, r * .55, 0, 0, Math.PI); ctx.stroke(); ctx.restore();
-  }
+  window.addEventListener("resize", size); size();
   function frame(now) {
-    const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
-    ctx.clearRect(0, 0, W, H);
-    const neb = ctx.createRadialGradient(W * .2, H * .3, 10, W * .2, H * .3, W * .6); neb.addColorStop(0, "rgba(90,50,200,.18)"); neb.addColorStop(1, "rgba(90,50,200,0)");
-    ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
-    for (const s of stars) {
-      s.x -= (6 + s.z * s.z * 70) * dt; if (s.x < -4) { s.x = W + 4; s.y = Math.random() * H; }
-      const a = .35 + .65 * s.z * (0.75 + .25 * Math.sin(t * 2 + s.tw));
-      ctx.fillStyle = `rgba(220,225,255,${a})`;
-      const len = s.z > .85 ? 6 * s.z : 0;
-      ctx.fillRect(s.x, s.y, 1 + s.z * 1.4 + len, 1 + s.z * 1.2);
+    if (now - last > 45) {
+      last = now;
+      ctx.fillStyle = "rgba(0,0,0,.09)"; ctx.fillRect(0, 0, W, H);
+      ctx.font = `${FS}px "Share Tech Mono", monospace`;
+      drops.forEach((d, i) => {
+        const y = Math.floor(d.y) * FS, ch = Math.random() < .5 ? "0" : "1";
+        if (y > 0) {
+          ctx.fillStyle = "rgba(0,255,65,.55)"; ctx.fillText(ch, i * FS, y - FS);
+          ctx.fillStyle = "#c9ffd6"; ctx.fillText(ch, i * FS, y);
+        }
+        d.y += d.v;
+        if (y > H && Math.random() > .975) { d.y = 0; d.v = .35 + Math.random() * .65; }
+      });
     }
-    if (planet) { planet.x -= planet.v * dt; drawPlanet(planet); if (planet.x < -planet.r * 3) { planet = null; planetWait = 15 + Math.random() * 25; } }
-    else if ((planetWait -= dt) <= 0) planet = newPlanet();
-    drawBlackHole(t);
     if (!still) requestAnimationFrame(frame);
   }
-  if (still) { planet = newPlanet(); planet.x = W * .3; }
-  requestAnimationFrame(frame);
+  if (still) { for (let k = 0; k < 60; k++) frame(performance.now() + k * 50); } else requestAnimationFrame(frame);
 }
 
 /* ---------- conversation (built from real readings) ---------- */
@@ -583,7 +567,7 @@ const ACT_LABEL = { review: "honest review", recap: "daily recap", entry: "trade
 const dayKey = ts => new Date(ts * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "2-digit", month: "short" });
 const hhmm = ts => new Date(ts * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
 function msgHtml(x) {
-  const th = theme(x.agent); const c = x.agent === "HUB" ? "#b48cff" : th.c;
+  const th = theme(x.agent); const c = x.agent === "HUB" ? "#00ff41" : th.c;
   return `<div class="msg ${KIND[x.action] || ""}"><div class="av" style="--c:${c}">${x.agent}</div><div><b style="color:${c};font-size:11px">${x.agent === "HUB" ? "Hub" : escapeHtml(th.hero || x.agent)}</b><div class="b">${escapeHtml(x.line)}</div><div class="tm">${hhmm(x.ts)}${x.talk ? " · live banter" : x.action ? " · " + (ACT_LABEL[x.action] || x.action) : ""}</div></div></div>`;
 }
 function chatHtml(items) {  // newest first, with a header for each UK day
@@ -642,7 +626,7 @@ function renderAgents() {
     const sp = $("rsp-" + a.base); if (sp) spark(sp, a.sparkline, th.c);
     const passed = (a.conditions || []).filter(c => c.passed && !["no_position", "desk"].includes(c.key)).length;
     const total = (a.conditions || []).filter(c => !["no_position", "desk"].includes(c.key)).length;
-    const con = $("rcon-" + a.base); if (con) con.textContent = a.status === "UNAVAILABLE" ? "not listed" : a.position ? `stop ${px(a.position.stop)}` : total ? `${passed}/${total} entry checks` : "warming up";
+    const con = $("rcon-" + a.base); if (con) con.textContent = a.status === "UNAVAILABLE" ? "not listed" : a.pot != null && !a.position ? `pot ${money(a.pot)} · ${passed}/${total} checks` : a.position ? `stop ${px(a.position.stop)}` : total ? `${passed}/${total} entry checks` : "warming up";
     const p = a.position;
     $("card-" + a.base).innerHTML = `
       <div class="row"><span class="tick" style="--c:${th.c}">${a.base}</span><b class="pix" style="font-size:9px;color:${th.c}">${escapeHtml((th.hero || "").toUpperCase())}</b><span class="muted" style="font-size:12px">${th.room}</span><span class="st ${short}" style="margin-left:auto">${a.status}</span></div>
@@ -752,8 +736,10 @@ async function openAgent(base) {
     <div class="stats3">
       <div>Price<b>${px(a.last_price)}</b></div>
       <div>This week<b class="${wkChange == null ? "" : wkChange >= 0 ? "pnlpos" : "pnlneg"}">${wkChange == null ? "–" : pctTxt(wkChange)}</b></div>
-      <div>My paper P/L<b class="${realised >= 0 ? "pnlpos" : "pnlneg"}">${trades.length ? money(realised) : "no trades"}</b></div></div>
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:60px" id="dsp"></svg>
+      <div>My pot<b>${a.pot == null ? "shared" : money(a.pot + (p ? p.unrealised : 0))}</b><span class="${realised >= 0 ? "pnlpos" : "pnlneg"}" style="font-size:11px">${trades.length ? "P/L " + money(realised) : "started with " + money(a.pot)}</span></div></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><h4 style="margin:0">${a.product_id} · 15-minute candles</h4><span style="flex:1"></span><b class="price" id="livePx">${px(a.last_price)}</b><span id="liveTag">connecting…</span></div>
+    <div id="agentChart"></div>
+    <p class="note" id="liveNote2" style="margin:4px 0 0"></p>
     <h4 style="margin:10px 0 4px">What I need before buying</h4>
     <ul class="conds">${core.map(c => `<li><span class="${c.passed ? "ok" : "no"}">${c.passed ? "✓" : "✗"}</span>${escapeHtml(c.plain || c.label)}<span class="d">${escapeHtml(c.detail)}</span></li>`).join("") || `<li class="muted">No checks yet.</li>`}</ul>
     <h4 style="margin:12px 0 4px">Past 7 days</h4>
@@ -771,9 +757,69 @@ async function openAgent(base) {
       <p class="note">${a.last_eval_ts ? "Last check " + fmtTime(a.last_eval_ts) : ""}${a.next_eval_ts ? " · next " + fmtTime(a.next_eval_ts) : ""}</p>
       <div class="log" style="max-height:160px">${rows.map(r => `<div><span class="muted">${fmtTime(r.ts)}</span> ${escapeHtml(r.line)}</div>`).join("") || `<div class="muted">Nothing logged yet.</div>`}</div>
     </details>`;
-  spark($("dsp"), a.sparkline, th.c);
   agentDlg.showModal();
+  openChart(a);
 }
+
+/* ---------- live price chart in the agent profile ---------- */
+let liveChart = null, liveWS = null, liveTimer = null;
+function stopLive() {
+  if (liveWS) { try { liveWS.close(); } catch (e) { } liveWS = null; }
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  if (liveChart) { liveChart.remove(); liveChart = null; }
+}
+function setLive(on, note) {
+  const t = $("liveTag"); if (!t) return;
+  t.className = on ? "on" : ""; t.textContent = on ? "LIVE" : "not live";
+  $("liveNote2").textContent = note || "";
+}
+async function openChart(a) {
+  stopLive();
+  const box = $("agentChart"); if (!box) return;
+  let rows = [];
+  try { rows = SNAP ? ((SNAP.charts || {})[a.base] || []) : await (await fetch("/api/candles/" + a.base)).json(); } catch (e) { }
+  if (!window.LightweightCharts || !rows.length) {
+    box.innerHTML = `<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:100%" id="dsp"></svg>`;
+    spark($("dsp"), a.sparkline, theme(a.base).c);
+    setLive(false, a.status === "UNAVAILABLE" ? "This market isn't listed on Coinbase." : "Chart library didn't load, showing a simple line instead.");
+    return;
+  }
+  liveChart = LightweightCharts.createChart(box, { height: 260, layout: { background: { color: "#000000" }, textColor: "#5fae74", fontFamily: "Share Tech Mono, monospace" },
+    grid: { vertLines: { color: "#062010" }, horzLines: { color: "#062010" } }, rightPriceScale: { borderColor: "#0e3b18" },
+    timeScale: { borderColor: "#0e3b18", timeVisible: true, secondsVisible: false } });
+  const cs = liveChart.addCandlestickSeries({ upColor: "#00ff41", downColor: "#ff3b5c", borderVisible: false, wickUpColor: "#00ff41", wickDownColor: "#ff3b5c" });
+  const data = rows.map(([t, o, h, l, c]) => ({ time: t, open: o, high: h, low: l, close: c }));
+  cs.setData(data);
+  const p = a.position, i = a.ind || {};
+  if (p) { cs.createPriceLine({ price: p.entry_price, color: "#c9ffd6", lineStyle: 2, title: "bought" }); cs.createPriceLine({ price: p.stop, color: "#ff3b5c", lineStyle: 2, title: "stop" }); }
+  if (i.ema50) cs.createPriceLine({ price: i.ema50, color: "#1f8f3f", lineStyle: 1, lineWidth: 1, title: "4h EMA50" });
+  liveChart.timeScale().fitContent();
+  let bar = { ...data[data.length - 1] };
+  const tick = price => {
+    if (!(price > 0) || !liveChart) return;
+    const t = Math.floor(Date.now() / 1000 / 900) * 900;
+    if (t > bar.time) bar = { time: t, open: bar.close, high: price, low: price, close: price };
+    else bar = { ...bar, high: Math.max(bar.high, price), low: Math.min(bar.low, price), close: price };
+    cs.update(bar);
+    const el = $("livePx"); if (el) { el.textContent = px(price); el.style.color = price >= data[data.length - 1].close ? "#00ff41" : "#ff3b5c"; }
+  };
+  const fallback = () => {
+    if (!SNAP) {
+      setLive(true, "Live price from Coinbase via the app, updating every 5 seconds.");
+      const poll = async () => { try { const q = await (await fetch("/api/quote/" + a.base)).json(); tick(q.price); } catch (e) { } };
+      poll(); liveTimer = setInterval(poll, 5000);
+    } else setLive(false, `Live feed isn't reachable from this page, so the chart stops at the last refresh (${fmtTime(SNAP.state.ts)}). It's live in the app on your PC.`);
+  };
+  try {
+    const ws = new WebSocket("wss://ws-feed.exchange.coinbase.com"); liveWS = ws;
+    let got = false;
+    const timer = setTimeout(() => { if (!got && liveWS === ws) { try { ws.close(); } catch (e) { } liveWS = null; fallback(); } }, 6000);
+    ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", product_ids: [a.product_id], channels: ["ticker"] }));
+    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.type === "ticker" && m.price) { if (!got) { got = true; clearTimeout(timer); setLive(true, "Live trades streaming from Coinbase. The newest candle moves as the price moves."); } tick(Number(m.price)); } };
+    ws.onerror = () => { if (!got && liveWS === ws) { clearTimeout(timer); liveWS = null; fallback(); } };
+  } catch (e) { fallback(); }
+}
+agentDlg.addEventListener("close", stopLive);
 
 /* ---------- backtest ---------- */
 let btChart = null;
@@ -798,8 +844,8 @@ async function pollBacktest() {
     ${(r.notes || []).map(n => `<div class="note">${escapeHtml(n)}</div>`).join("")}`;
   if (window.LightweightCharts) {
     $("btChart").innerHTML = "";
-    btChart = LightweightCharts.createChart($("btChart"), { height: 240, layout: { background: { color: "#110e2e" }, textColor: "#9a9cc4" }, grid: { vertLines: { color: "#1d1a48" }, horzLines: { color: "#1d1a48" } }, rightPriceScale: { borderColor: "#2a2660" }, timeScale: { borderColor: "#2a2660" } });
-    const s = btChart.addAreaSeries({ lineColor: "#b48cff", topColor: "rgba(180,140,255,.35)", bottomColor: "rgba(180,140,255,0)", lineWidth: 2 });
+    btChart = LightweightCharts.createChart($("btChart"), { height: 240, layout: { background: { color: "#020c04" }, textColor: "#5fae74" }, grid: { vertLines: { color: "#0a2611" }, horzLines: { color: "#0a2611" } }, rightPriceScale: { borderColor: "#0e3b18" }, timeScale: { borderColor: "#0e3b18" } });
+    const s = btChart.addAreaSeries({ lineColor: "#00ff41", topColor: "rgba(180,140,255,.35)", bottomColor: "rgba(180,140,255,0)", lineWidth: 2 });
     s.setData(r.equity_curve.map(([t, v]) => ({ time: t, value: v })));
     btChart.timeScale().fitContent();
   }
