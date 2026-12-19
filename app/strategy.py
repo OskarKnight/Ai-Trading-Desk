@@ -48,6 +48,8 @@ class StrategyParams:
     # Variant switches (off = the original brief's rules)
     require_close_above_ema50: bool = False
     exit_rule: str = "close_below_ema50"  # or "ema20_below_ema50"
+    require_ema200: bool = True  # off = allow buying below the long-term average
+    require_adx_rising: bool = True
 
 
 @dataclass(frozen=True)
@@ -170,10 +172,11 @@ def evaluate_entry(
     rsi_now = float(ind.rsi14[t])
     rsi_prev = float(ind.rsi14[t - 1]) if t >= 1 else math.nan
 
-    c1 = bool(_ok(e200) and close > e200)
-    d.conditions.append(
-        Condition("trend", "close > EMA200", c1, f"close {_fmt(close)} vs EMA200 {_fmt(e200)}")
-    )
+    if params.require_ema200:
+        c1 = bool(_ok(e200) and close > e200)
+        d.conditions.append(
+            Condition("trend", "close > EMA200", c1, f"close {_fmt(close)} vs EMA200 {_fmt(e200)}")
+        )
     if params.require_close_above_ema50:
         ok50 = bool(_ok(e50) and close > e50)
         d.conditions.append(
@@ -192,10 +195,11 @@ def evaluate_entry(
             f"ADX {adx_now:.1f}" + ("" if c3 else f" (needs >{params.adx_threshold:g})"),
         )
     )
-    c4 = bool(_ok(adx_now) and _ok(adx_prev) and adx_now > adx_prev)
-    d.conditions.append(
-        Condition("adx_rising", "ADX rising", c4, f"ADX {adx_prev:.1f} -> {adx_now:.1f}")
-    )
+    if params.require_adx_rising:
+        c4 = bool(_ok(adx_now) and _ok(adx_prev) and adx_now > adx_prev)
+        d.conditions.append(
+            Condition("adx_rising", "ADX rising", c4, f"ADX {adx_prev:.1f} -> {adx_now:.1f}")
+        )
     c5 = bool(
         _ok(rsi_now)
         and _ok(rsi_prev)

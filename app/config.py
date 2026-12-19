@@ -38,6 +38,8 @@ class Config:
     session_filter: bool = False
     require_close_above_ema50: bool = False
     exit_rule: str = "close_below_ema50"
+    require_ema200: bool = True
+    require_adx_rising: bool = True
     fee_rate_taker: float = 0.006
     slippage_guard_pct: float = 0.005
     paper_slippage_pct: float = 0.0005
@@ -55,6 +57,8 @@ class Config:
             session_filter=self.session_filter,
             require_close_above_ema50=self.require_close_above_ema50,
             exit_rule=self.exit_rule,
+            require_ema200=self.require_ema200,
+            require_adx_rising=self.require_adx_rising,
         )
 
     @property

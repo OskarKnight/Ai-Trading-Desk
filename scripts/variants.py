@@ -16,7 +16,17 @@ from app.config import load_config
 from app.data import MarketData, resample
 from app.db import Database
 
-VARIANTS = [
+import os
+LOOSE = [
+    ("V5 current 4h rules", 16, {"require_close_above_ema50": True}),
+    ("L1 V5 without EMA200", 16, {"require_close_above_ema50": True, "require_ema200": False}),
+    ("L2 L1 + ADX>15", 16, {"require_close_above_ema50": True, "require_ema200": False, "adx_threshold": 15}),
+    ("L3 L1, ADX rising not needed", 16, {"require_close_above_ema50": True, "require_ema200": False, "require_adx_rising": False}),
+    ("L4 L3 + ADX>15, RSI 50", 16, {"require_close_above_ema50": True, "require_ema200": False, "require_adx_rising": False, "adx_threshold": 15, "rsi_trigger": 50}),
+    ("L5 V5, ADX rising not needed", 16, {"require_close_above_ema50": True, "require_adx_rising": False}),
+    ("L6 L1 on 1h candles", 4, {"require_close_above_ema50": True, "require_ema200": False}),
+]
+VARIANTS = LOOSE if os.environ.get("LOOSE") else [
     # name, candle factor (x 15 min), strategy overrides
     ("V0 brief rules, 15m", 1, {}),
     ("V1 +close>EMA50 entry, 15m", 1, {"require_close_above_ema50": True}),

@@ -1,0 +1,20 @@
+Looser-rule variants, 2 years GBP, 60 GBP, 0.6% fee per side (run 2026-12-19)
+XRP: unavailable
+
+Year 1 (choose): avg buy-and-hold across coins -41.1%, fee 0.60%/side
+Variant                        Trades  Win%    PF   Net %  Fees %  MaxDD % Net@0fee %
+V5 current 4h rules                 4   25%  0.33   -1.4%    0.9%     2.5%      -0.4%
+L1 V5 without EMA200                6   17%  0.24   -2.2%    1.4%     2.6%      -0.7%
+L2 L1 + ADX>15                     17    6%  0.07   -8.0%    3.8%     8.3%      -4.1%
+L3 L1, ADX rising not needed       44    7%  0.12  -16.6%    8.4%    17.0%      -8.5%
+L4 L3 + ADX>15, RSI 50            108    9%  0.41  -30.0%   20.4%    30.4%     -11.0%
+L5 V5, ADX rising not needed       37    8%  0.14  -14.1%    7.0%    14.4%      -7.3%
+
+Year 2 (held out): avg buy-and-hold across coins -46.0%, fee 0.60%/side
+Variant                        Trades  Win%    PF   Net %  Fees %  MaxDD % Net@0fee %
+V5 current 4h rules                 2   50%  0.53   -0.1%    0.5%     0.9%      +0.3%
+L1 V5 without EMA200                3   33%  0.15   -0.9%    0.7%     1.7%      -0.2%
+L2 L1 + ADX>15                     11   18%  0.06   -3.5%    2.6%     3.5%      -0.9%
+L3 L1, ADX rising not needed       47   13%  0.09  -17.0%   10.1%    17.0%      -7.2%
+L4 L3 + ADX>15, RSI 50             99   14%  0.19  -32.1%   19.4%    32.1%     -14.0%
+L5 V5, ADX rising not needed       40   15%  0.11  -14.0%    8.8%    14.0%      -5.4%
