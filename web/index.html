@@ -78,10 +78,27 @@
           box-shadow: 0 0 14px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; cursor: pointer; transition: box-shadow .2s; }
   .room:hover { box-shadow: 0 0 28px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 35%, transparent); }
   .room::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 12%, transparent)); }
-  .room .office { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .room .office .blink { animation: glowp 3s ease-in-out infinite; }
-  .chair, .desk { position: absolute; z-index: 4; pointer-events: auto; cursor: pointer; }
-  .chair { margin: -37px 0 0 -26px; } .desk { margin: -45px 0 0 4px; filter: drop-shadow(0 2px 3px #0008); }
+  /* office fit-out, drawn inside each room so it always fits the room's box */
+  .room .o-band { position: absolute; left: 0; right: 0; bottom: 0; height: 25.7%; width: 100%; pointer-events: none; }
+  .room .o-items { position: absolute; left: 3%; bottom: 25.7%; width: 38%; height: 30%; pointer-events: none; }
+  .room .o-wall { position: absolute; right: 5%; top: 17%; width: 46%; height: 31%; pointer-events: none; }
+  @media (max-width: 700px) { .agent { width: 44px; height: 53px; margin: -51px 0 0 -22px; } .agent .flip, .agent svg { width: 44px; height: 53px; } .agent .nm { top: 51px; }
+    .agent.seated svg .rig { transform: translateY(8px); } .o-chair { transform: translateX(-60%) scale(.8); transform-origin: bottom; } .o-desk { height: 19px; } }
+  @media (max-width: 700px) { .room .o-wall { top: 42%; height: 18%; width: 80%; } .room .o-items { width: 40%; height: 16%; } }
+  .room .o-items .blink, .room .o-wall .blink { animation: glowp 3s ease-in-out infinite; }
+  /* a flat, side-on desk and chair (2D: no screen to see) */
+  .o-desk { position: absolute; bottom: 25.7%; width: 31%; height: 24px; pointer-events: none; }
+  .o-desk i { position: absolute; display: block; }
+  .o-desk .top { left: 0; right: 0; top: 0; height: 5px; border-radius: 2px; background: var(--dt); box-shadow: inset 0 1px 0 #ffffff40, 0 0 6px color-mix(in srgb, var(--c) 35%, transparent); }
+  .o-desk .l1, .o-desk .l2 { top: 5px; bottom: 0; width: 4px; background: var(--dl); } .o-desk .l1 { left: 6%; } .o-desk .l2 { right: 6%; }
+  .o-desk .mon { bottom: 100%; left: 58%; width: 3px; height: 15px; border-radius: 2px; background: #2b2b36; box-shadow: 0 0 6px color-mix(in srgb, var(--c) 60%, transparent); }
+  .o-desk .mon::after { content: ""; position: absolute; left: -4px; bottom: -1px; width: 11px; height: 2px; border-radius: 1px; background: #2b2b36; }
+  .o-desk .mug { bottom: 100%; left: 22%; width: 5px; height: 6px; border-radius: 1px 1px 2px 2px; background: #f4f1ea; }
+  .o-chair { position: absolute; bottom: 25.7%; width: 17px; height: 24px; transform: translateX(-60%); pointer-events: none; }
+  .o-chair i { position: absolute; left: 0; top: 0; width: 4px; height: 16px; border-radius: 2px; background: #3a3a4a; }
+  .o-chair b { position: absolute; left: 0; top: 12px; width: 17px; height: 3px; border-radius: 2px; background: #3a3a4a; }
+  .o-chair s { position: absolute; left: 7px; top: 15px; width: 3px; bottom: 2px; background: #55556a; }
+  .o-chair s::after { content: ""; position: absolute; left: -6px; bottom: -2px; width: 15px; height: 2px; border-radius: 1px; background: #55556a; }
   .agent.seated svg .rig { transform: translateY(8px); }
   .agent.seated svg .legL, .agent.seated svg .legR { transform: rotate(-78deg); }
   .agent.seated svg .shadow { opacity: 0; }
@@ -530,12 +547,12 @@ const OFFICE = [
       ${[0,1,2,3,4,5,6].map(k => `<rect x="${5 + k * 6}" y="${k % 3 ? 8 : 6}" width="5" height="${k % 3 ? 19 : 21}" fill="${["#ff5c7a","#ffd23f","#4f7bff",c,"#b98cff","#3ce58b","#ff9f1c"][k]}"/><rect x="${5 + k * 6}" y="${k % 2 ? 34 : 36}" width="5" height="${k % 2 ? 19 : 17}" fill="${["#4f7bff",c,"#ff9f1c","#3ce58b","#ff5c7a","#ffd23f","#b98cff"][k]}"/>`).join("")}</g>`,
     wall: c => `<rect x="128" y="38" width="98" height="60" rx="2" fill="#f4f1ea" stroke="#9a9286" stroke-width="2"/><polyline points="136,88 148,80 158,84 170,66 182,72 196,54 210,60 218,48" fill="none" stroke="${c}" stroke-width="2.2"/>
       <line x1="134" y1="90" x2="220" y2="90" stroke="#555" stroke-width="1"/><rect x="136" y="44" width="16" height="13" fill="#ffd23f" transform="rotate(-4 144 50)"/><rect x="156" y="44" width="16" height="13" fill="#ff8fc0" transform="rotate(3 164 50)"/><rect x="120" y="98" width="114" height="3" fill="#9a9286"/>` },
-  { name: "Ops room", deskTop: "#2b2f3a", deskLeg: "#151820",
+  { name: "Ops room", deskTop: "#8a93a8", deskLeg: "#5b6272",
     floor: c => `<rect x="0" y="156" width="236" height="54" fill="#1b1d26" opacity=".7"/><g stroke="#2c3040" stroke-width="1">${Array.from({length: 12}, (_, k) => `<line x1="${k * 22}" y1="156" x2="${k * 22}" y2="210"/>`).join("")}<line x1="0" y1="178" x2="236" y2="178"/><line x1="0" y1="198" x2="236" y2="198"/></g>
       <g transform="translate(12 102)"><rect x="0" y="0" width="34" height="54" rx="2" fill="#5b6272"/>${[0,1,2].map(k => `<rect x="3" y="${3 + k * 17}" width="28" height="15" fill="#6c7486"/><rect x="13" y="${8 + k * 17}" width="8" height="2.5" rx="1" fill="#2b2f3a"/>`).join("")}</g>
       <g transform="translate(52 140)"><path d="M0 0 h14 l-2 16 h-10z" fill="#444b5c"/></g>`,
     wall: c => [["LDN", 140], ["NYC", 177], ["TYO", 214]].map(([t, x], k) => `<circle cx="${x}" cy="62" r="15" fill="#f4f1ea" stroke="${c}" stroke-width="2.5"/><line x1="${x}" y1="62" x2="${x}" y2="52" stroke="#111" stroke-width="2"/><line x1="${x}" y1="62" x2="${x + [7, -6, 4][k]}" y2="${62 + [3, 5, -7][k]}" stroke="#111" stroke-width="2"/><text x="${x}" y="92" text-anchor="middle" font-size="9" font-weight="700" fill="${c}">${t}</text>`).join("") },
-  { name: "Client lounge", deskTop: "#1a1a1a", deskLeg: "#c9a86a",
+  { name: "Client lounge", deskTop: "#c9a86a", deskLeg: "#8a7044",
     floor: c => `<rect x="0" y="156" width="236" height="54" fill="#2a1d1d" opacity=".55"/><ellipse cx="60" cy="182" rx="56" ry="14" fill="${c}" opacity=".28"/><ellipse cx="60" cy="182" rx="44" ry="9" fill="none" stroke="${c}" stroke-width="1.5" opacity=".6"/>
       <g transform="translate(6 124)"><rect x="0" y="10" width="70" height="20" rx="6" fill="#6a3d5c"/><rect x="4" y="0" width="62" height="16" rx="6" fill="#7d4a6e"/><rect x="-2" y="8" width="10" height="22" rx="4" fill="#5a3350"/><rect x="62" y="8" width="10" height="22" rx="4" fill="#5a3350"/><rect x="6" y="30" width="3" height="4" fill="#222"/><rect x="61" y="30" width="3" height="4" fill="#222"/></g>
       <g transform="translate(86 98)"><line x1="6" y1="10" x2="6" y2="58" stroke="#c9a86a" stroke-width="2"/><path d="M-4 12 L6 0 L16 12z" fill="#ffe2a8"/><ellipse cx="6" cy="58" rx="7" ry="2" fill="#c9a86a"/></g>`,
@@ -556,19 +573,6 @@ const OFFICE = [
 ];
 const SEAT_DX = 3; // the agent's chair, % right of the room centre
 const seatX = i => room(i).cx + SEAT_DX;
-function deskSvg(i, c) {
-  const o = OFFICE[i % OFFICE.length];
-  return `<svg viewBox="0 0 78 48" width="78" height="48" overflow="visible"><rect x="2" y="22" width="74" height="5" rx="1.5" fill="${o.deskTop}"/>
-    <rect x="5" y="27" width="4" height="21" fill="${o.deskLeg}"/><rect x="69" y="27" width="4" height="21" fill="${o.deskLeg}"/><rect x="9" y="30" width="60" height="2" fill="${o.deskLeg}" opacity=".6"/>
-    <rect x="44" y="1" width="30" height="18" rx="2" fill="#0b0b12" stroke="#333" stroke-width="1.2"/><rect x="46" y="3" width="26" height="14" fill="${c}" opacity=".22"/>
-    <polyline points="48,13 53,9 57,11 62,6 69,8" fill="none" stroke="${c}" stroke-width="1.4"/><rect x="57" y="19" width="4" height="3" fill="#333"/><rect x="52" y="21" width="14" height="1.6" fill="#333"/>
-    <rect x="14" y="19.6" width="20" height="2.4" rx="1" fill="#2b2b33"/><rect x="36" y="19" width="4" height="3" rx="1.5" fill="#d8d8e0"/>
-    <rect x="25" y="13" width="6" height="7" rx="1" fill="#f4f1ea" opacity=".9"/><path d="M31 15 q3 0 3 2.5 q0 2.5 -3 2.5" fill="none" stroke="#f4f1ea" stroke-width="1"/></svg>`;
-}
-function chairSvg() {
-  return `<svg viewBox="0 0 34 40" width="34" height="40" overflow="visible"><rect x="2" y="2" width="7" height="24" rx="3" fill="#20202a" stroke="#3a3a48"/><rect x="2" y="22" width="26" height="5" rx="2.5" fill="#20202a" stroke="#3a3a48"/>
-    <rect x="14" y="27" width="3" height="8" fill="#55556a"/><path d="M4 37 h24" stroke="#55556a" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="39" r="1.6" fill="#111"/><circle cx="27" cy="39" r="1.6" fill="#111"/></svg>`;
-}
 const AG = {};
 function buildShip() {
   const ship = $("ship");
@@ -587,15 +591,18 @@ function buildShip() {
     el.style.setProperty("--c", th.c);
     Object.assign(el.style, { left: r.l + "%", top: r.t + "%", width: RW + "%", height: RH + "%" });
     const of = OFFICE[i % OFFICE.length];
-    el.innerHTML = `<svg class="office" viewBox="0 0 236 210" preserveAspectRatio="xMidYMax slice">${of.floor(th.c)}${FLOOR ? of.wall(th.c) : ""}</svg>${FLOOR ? "" : `<svg class="prop" viewBox="0 0 100 100">${PROPS[th.prop] ? PROPS[th.prop](th.c) : ""}</svg>`}<div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
+    const seatPct = (SEAT_DX + RW / 2) / RW * 100;
+    el.style.setProperty("--dt", of.deskTop); el.style.setProperty("--dl", of.deskLeg);
+    el.innerHTML = `<svg class="o-band" viewBox="0 156 236 54" preserveAspectRatio="none">${of.floor(th.c)}</svg>
+      <svg class="o-items" viewBox="0 92 96 66" preserveAspectRatio="xMinYMax meet">${of.floor(th.c)}</svg>
+      ${FLOOR ? `<svg class="o-wall" viewBox="120 34 116 70" preserveAspectRatio="xMaxYMin meet">${of.wall(th.c)}</svg>` : ""}
+      <div class="o-chair" style="left:${seatPct}%"><i></i><b></b><s></s></div>
+      <div class="o-desk" style="left:${seatPct + 4}%"><i class="top"></i><i class="l1"></i><i class="l2"></i><i class="mon"></i><i class="mug"></i></div>${FLOOR ? "" : `<svg class="prop" viewBox="0 0 100 100">${PROPS[th.prop] ? PROPS[th.prop](th.c) : ""}</svg>`}<div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
       <div class="px" id="rpx-${a.base}">–</div><svg class="spark" id="rsp-${a.base}" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
       <div class="console" id="rcon-${a.base}">console</div>`;
     el.onclick = () => openAgent(a.base);
     ship.appendChild(el);
     el.title = of.name;
-    const ch = add("chair", { left: seatX(i) + "%", top: r.floor + "%" }); ch.innerHTML = chairSvg();
-    const dk = add("desk", { left: seatX(i) + "%", top: r.floor + "%" }); dk.innerHTML = deskSvg(i, th.c); dk.style.zIndex = 7 + Math.round(r.floor);
-    dk.onclick = ch.onclick = () => openAgent(a.base);
     const door = add("door" + (r.top ? " down" : " up"), { left: (r.cx - 3.5) + "%", width: "7%", top: (r.top ? r.door - 1.6 : r.door - 1.4) + "%" });
     door.style.setProperty("--c", th.c);
   });
