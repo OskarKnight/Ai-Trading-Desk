@@ -1,4 +1,4 @@
-# Day-trading TEST run (paper only). Same rules on 15-minute candles, flat by end of day.
+# Day-trading TEST run (paper only). Two teams on 15-minute candles, flat by end of day.
 quote: GBP                  # GBP or USDC. XRP-GBP is not listed on Coinbase; USDC has all six coins.
 markets: [BTC, ETH, SOL, XRP, ADA, LINK]
 
@@ -26,5 +26,8 @@ paper_slippage_pct: 0.0005
 paper_starting_equity: 60
 agent_budget: 10   # each of the 6 agents gets its own 10 GBP pot
 flat_by_day_end: true   # day trading: everything sold by 23:45 UK
-rotate_daily: true   # every 15 min, free agents switch to the GBP coins that rose most in the last hour
+rotate_daily: true   # every 15 min, scan every GBP coin on Coinbase and move free agents
+teams: true          # agents 1-3 hunt dips: coins down 8%+ in 24h, buy when RSI turns back above 25, +6% / -4%
+                     # agents 4-6 chase momentum: up 3%+ in the last hour and above the 20 EMA, +6% / -3%
+                     # (see reports/dip_vs_momentum_90d_gbp.txt; both still lose at 0.6% fees in the backtest)
 dashboard_style: floor   # trading-floor-at-night look for this desk

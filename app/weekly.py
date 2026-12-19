@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from app.data import resample
 from app.review import BLOCKER, main_blocker
 from app.strategy import CANDLE_SECONDS, MIN_CANDLES, Candle, Indicators, StrategyParams, compute_indicators, evaluate_entry
-from app.strategy import UK_TZ
+from app.strategy import DIP, MOMENTUM, UK_TZ, evaluate_team_entry
 
 
 def day_bounds(day: str) -> tuple[int, int]:
@@ -84,8 +84,11 @@ def day_stats(prepared: dict, day: str, now: int, factor: int, params: StrategyP
         blockers = Counter()
         signals = 0
         for i in idx:
-            d = evaluate_entry(ind, i, params)
-            k = main_blocker(d)
+            if params is None:  # team desk: a signal for either team counts
+                ok = any(evaluate_team_entry(ind, i, tm).enter for tm in (DIP, MOMENTUM))
+                k = None if ok else "no_team_signal"
+            else:
+                k = main_blocker(evaluate_entry(ind, i, params))
             if k is None:
                 signals += 1
             else:
@@ -150,10 +153,14 @@ def _honest_notes(prepared, best, worst, hold: Holdings, params, period, fee_rat
             notes.append({"agent": b, "line": f"Caught it: we were holding {b} for its {_pct(best['pct'])} run "
                                               f"({best['window']})."})
         else:
-            bars, ind = prepared[b]
-            d = evaluate_entry(ind, best["i"] - 1, params)  # the decision just before the move
-            k = main_blocker(d)
-            why = BLOCKER.get(k, k) if k else "the signal fired but the desk was full or blocked"
+            if params is None:  # team day desk: dip hunters and momentum chasers
+                why = ("no team signal before it: it wasn't an 8% dip turning up, and it hadn't already "
+                       "risen 3% in an hour")
+            else:
+                bars, ind = prepared[b]
+                d = evaluate_entry(ind, best["i"] - 1, params)  # the decision just before the move
+                k = main_blocker(d)
+                why = BLOCKER.get(k, k) if k else "the signal fired but the desk was full or blocked"
             notes.append({"agent": b, "line": f"Missed {b} {_pct(best['pct'])} ({best['window']}). Honest reason: "
                                               f"{why}. That's the rules working as designed, but it's still a "
                                               f"move we didn't get."})

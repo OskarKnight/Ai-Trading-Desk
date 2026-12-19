@@ -30,6 +30,7 @@ class Desk:
         self.db = db
         self.notifier = notifier or Notifier(None, None)
         self.clock = clock
+        self.team_of: dict[str, str] = {}  # base -> "dip" | "momentum" (team day desk only)
         self.agents = {b: Agent(b, cfg.product_id(b), self) for b in cfg.markets}
         self.entry_lock = asyncio.Lock()
         self.paused = False  # kill switch
@@ -55,7 +56,7 @@ class Desk:
         trades = [dict(r) for r in self.db.trades(limit=10000)]
         try:
             prep = weekly.prepare(candles, now, self.cfg.candle_factor)
-            s = weekly.day_stats(prep, day, now, self.cfg.candle_factor, self.cfg.strategy, trades,
+            s = weekly.day_stats(prep, day, now, self.cfg.candle_factor, None if self.cfg.teams else self.cfg.strategy, trades,
                                  fee_rate=self.cfg.fee_rate_taker)
         except Exception:  # noqa: BLE001 - a recap must never stop trading
             log.exception("day recap failed")

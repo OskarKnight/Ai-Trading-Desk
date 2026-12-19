@@ -285,3 +285,61 @@ def format_decision(market: str, d: EntryDecision) -> str:
     passed = [f"{c.label} ✓" for c in d.conditions if c.passed]
     parts = failed + passed
     return f"{market} {hhmm} — {head}: " + " | ".join(parts)
+
+
+# --------------------------------------------------------------------------
+# Team rules for the day-trading desk (paper only). Picked from
+# scripts/dip_test.py (90 days, every GBP coin); see reports/dip_vs_momentum_90d_gbp.txt.
+DIP, MOMENTUM = "dip", "momentum"
+
+
+@dataclass(frozen=True)
+class TeamRules:
+    dip_drop_24h: float = 0.08     # dip hunters: coin down at least 8% over 24h...
+    dip_rsi: float = 25.0          # ...and the 15m RSI crosses back above 25 (selling is easing)
+    dip_take_profit: float = 0.06
+    dip_stop: float = 0.04
+    mom_rise_1h: float = 0.03      # momentum chasers: up at least 3% in the last hour...
+    mom_take_profit: float = 0.06  # ...and the 15m close is above its 20 EMA
+    mom_stop: float = 0.03
+
+    def exits(self, team: str) -> tuple[float, float]:
+        """(take profit, stop) as fractions of the entry price."""
+        return (self.dip_take_profit, self.dip_stop) if team == DIP else (self.mom_take_profit, self.mom_stop)
+
+
+def team_moves(ind: Indicators, t: int) -> tuple[float, float]:
+    """(24h change, 1h change) on 15m candles at index t (nan when too short)."""
+    c = ind.close
+    chg24 = float(c[t] / c[t - 96] - 1) if t >= 96 else math.nan
+    chg1h = float(c[t] / c[t - 4] - 1) if t >= 4 else math.nan
+    return chg24, chg1h
+
+
+def evaluate_team_entry(ind: Indicators, t: int, team: str, rules: TeamRules = TeamRules(),
+                        has_position: bool = False, desk_ok: bool = True, desk_reason: str = "") -> EntryDecision:
+    """Entry check for a dip hunter or a momentum chaser on 15m candle t."""
+    if t < 0:
+        t += len(ind)
+    d = EntryDecision(index=t, candle_close_time=int(ind.start[t]) + ind.candle_seconds)
+    chg24, chg1h = team_moves(ind, t)
+    rsi_now, rsi_prev = float(ind.rsi14[t]), float(ind.rsi14[t - 1]) if t >= 1 else math.nan
+    if team == DIP:
+        ok = _ok(chg24) and chg24 <= -rules.dip_drop_24h
+        d.conditions.append(Condition("dip_24h", f"Down {rules.dip_drop_24h:.0%}+ in 24h", bool(ok),
+                                      f"24h {chg24:+.1%}" if _ok(chg24) else "not enough history"))
+        ok = _ok(rsi_now) and _ok(rsi_prev) and rsi_prev <= rules.dip_rsi < rsi_now
+        d.conditions.append(Condition("dip_bounce", f"RSI back above {rules.dip_rsi:g}", bool(ok),
+                                      f"RSI {rsi_prev:.1f} -> {rsi_now:.1f}"))
+    else:
+        ok = _ok(chg1h) and chg1h >= rules.mom_rise_1h
+        d.conditions.append(Condition("mom_1h", f"Up {rules.mom_rise_1h:.0%}+ in 1h", bool(ok),
+                                      f"1h {chg1h:+.1%}" if _ok(chg1h) else "not enough history"))
+        e20 = float(ind.ema20[t])
+        ok = _ok(e20) and float(ind.close[t]) > e20
+        d.conditions.append(Condition("mom_ema20", "Close > EMA20", bool(ok),
+                                      f"close {_fmt(float(ind.close[t]))} vs EMA20 {_fmt(e20)}"))
+    d.conditions.append(Condition("no_position", "No open position", not has_position,
+                                  "flat" if not has_position else "already in a position"))
+    d.conditions.append(Condition("desk", "Desk checks", desk_ok, "ok" if desk_ok else (desk_reason or "blocked")))
+    return d

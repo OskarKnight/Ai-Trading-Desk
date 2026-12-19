@@ -25,6 +25,9 @@ from app.strategy import (
     stop_limit_price,
     stop_price,
     UK_TZ,
+    TeamRules,
+    evaluate_team_entry,
+    team_moves,
 )
 from app.strategy import _fmt as fp
 
@@ -66,6 +69,7 @@ class AgentView:
     position: dict | None = None
     blocker: str = ""  # the main reason it isn't buying, in plain English
     pot: float | None = None  # this agent's own money (budget + realised P/L)
+    team: str | None = None  # "dip" | "momentum" on the team day desk
 
 
 def _round_price(p: float, inc: Decimal, down: bool = True) -> float:
@@ -106,6 +110,11 @@ class Agent:
         pnl = sum(r["pnl"] or 0 for r in self.desk.db.trades(limit=100000)
                   if r["market"] == self.base and r["side"] == "SELL")
         return self.cfg.agent_budget + pnl
+
+    @property
+    def team(self) -> str | None:
+        """'dip' or 'momentum' on the team day desk, else None."""
+        return self.desk.team_of.get(self.base) if self.cfg.teams else None
 
     def chart_candles(self, n: int = 288) -> list[list[float]]:
         """Recent closed 15m candles as [start, open, high, low, close], for the price chart."""
@@ -159,7 +168,8 @@ class Agent:
         held = bal.base.get(self.product_id, Decimal(0))
         saved = self.desk.db.positions().get(self.base)
         st = self.desk.db.get_state(f"agent:{self.base}") or {}
-        self.last_processed_ts = int(st.get("last_processed_ts", 0))
+        # never go back in time: replaying old candles would fill a new stop at stale prices
+        self.last_processed_ts = max(self.last_processed_ts, int(st.get("last_processed_ts", 0)))
         self.paused = bool(st.get("paused", False))
         if held < self.product.base_min_size or held <= 0:
             if saved is not None:
@@ -221,8 +231,9 @@ class Agent:
         i = len(self.candles)
         while i > 0 and self.candles[i - 1].start > self.last_processed_ts:
             i -= 1
+        initial = not self.last_processed_ts  # first load: history only, nothing to feed
         for c in self.candles[i:]:
-            if self.last_processed_ts:  # skip the initial history load
+            if not initial:
                 for f in await self.desk.broker.on_candle(self.product_id, c.open, c.high, c.low, c.start):
                     await self._on_stop_fill(f.price, f.fee, f.qty, c.close_time)
             self.last_processed_ts = c.start
@@ -267,6 +278,19 @@ class Agent:
             await self._exit(now, ind.close[t], "end of day (day trading)")
             self._update_view(now, ind)
             return
+        if self.position is not None and self.team:
+            p = self.position
+            tp, _ = TeamRules().exits(self.team)
+            target = p.entry_price * (1 + tp)
+            move = (ind.close[t] / p.entry_price - 1) * 100
+            if ind.close[t] >= target:
+                await self._exit(now, ind.close[t], f"take profit (+{tp:.0%})")
+            else:
+                await self._log(now, "decision", f"{self.base}: holding. close {fp(ind.close[t])}, target {fp(target)}, stop {fp(p.stop)}",
+                                f"{self.base}: still holding, {move:+.1f}% since I bought. "
+                                f"Target {fp(target)}, stop {fp(p.stop)}.")
+            self._update_view(now, ind)
+            return
         if self.position is not None:
             if should_exit(ind, t, self.cfg.strategy):
                 await self._exit(now, ind.close[t], "rule exit (close < EMA50)")
@@ -284,7 +308,10 @@ class Agent:
             chk = risk.DeskCheck(False, "no fresh candles for over an hour")
         elif self.cfg.flat_by_day_end and uk_min >= 23 * 60:
             chk = risk.DeskCheck(False, "day trading: no new trades after 23:00 UK")
-        d = evaluate_entry(ind, t, self.cfg.strategy, has_position=False, desk_ok=chk.ok, desk_reason=chk.reason)
+        if self.team:
+            d = evaluate_team_entry(ind, t, self.team, has_position=False, desk_ok=chk.ok, desk_reason=chk.reason)
+        else:
+            d = evaluate_entry(ind, t, self.cfg.strategy, has_position=False, desk_ok=chk.ok, desk_reason=chk.reason)
         await self._log(now, "decision", format_decision(self.base, d), review.plain_decision(self.base, d))
         self._update_view(now, ind, d)
         if d.enter:
@@ -300,8 +327,13 @@ class Agent:
             return
         ind = compute_indicators(bars, self._period())
         t = len(ind) - 1
-        d = evaluate_entry(ind, t, self.cfg.strategy, has_position=self.position is not None,
-                           desk_ok=self.desk.desk_check().ok, desk_reason=self.desk.desk_check().reason)
+        ck = self.desk.desk_check()
+        if self.team:
+            d = evaluate_team_entry(ind, t, self.team, has_position=self.position is not None,
+                                    desk_ok=ck.ok, desk_reason=ck.reason)
+        else:
+            d = evaluate_entry(ind, t, self.cfg.strategy, has_position=self.position is not None,
+                               desk_ok=ck.ok, desk_reason=ck.reason)
         self._update_view(now, ind, d)
         self.view.last_eval_ts = int(ind.start[t]) + self._period()
         self.view.last_decision = format_decision(self.base, d)
@@ -324,7 +356,9 @@ class Agent:
                                              f"{abs(ref / last_close - 1):.2%} from last close (limit {self.cfg.slippage_guard_pct:.1%})")
                 return
             atr = float(ind.atr14[t])
-            est_stop = stop_price(ref, atr, self.cfg.atr_stop_mult)
+            team = self.team
+            tp, sl = TeamRules().exits(team) if team else (0.0, 0.0)
+            est_stop = ref * (1 - sl) if team else stop_price(ref, atr, self.cfg.atr_stop_mult)
             await self.desk.refresh_cash()
             bal = await self.desk.broker.balances()
             avail = bal.quote_available
@@ -344,12 +378,13 @@ class Agent:
             except BrokerError as e:
                 await self._log(now, "error", f"{self.base}: buy failed: {e}")
                 return
-            stop = _round_price(stop_price(fill.price, atr, self.cfg.atr_stop_mult), self.product.quote_increment)
+            raw_stop = fill.price * (1 - sl) if team else stop_price(fill.price, atr, self.cfg.atr_stop_mult)
+            stop = _round_price(raw_stop, self.product.quote_increment)
             limit = _round_price(stop_limit_price(stop), self.product.quote_increment)
             self.position = Position(fill.qty, fill.price, now, fill.fee, stop, None)
             self._save_position()
             self.desk.db.add_trade(now, self.desk.broker.mode, self.base, "BUY", float(fill.qty), fill.price, fill.fee,
-                                   None, "entry")
+                                   None, f"entry ({team})" if team else "entry")
             try:
                 o = await self.desk.broker.place_stop_limit_sell(self.product_id, fill.qty, stop, limit)
                 self.position.stop_order_id = o.order_id
@@ -358,6 +393,13 @@ class Agent:
                 await self.desk.alert(f"{self.base}: bought but placing the stop FAILED: {e}")
             self.desk.db.add_decision(now, self.base, "entry", f"{self.base} BOUGHT {fill.qty} at {fp(fill.price)} "
                                                               f"(fee {fill.fee:.2f}), stop {fp(stop)}")
+            if team:
+                chg24, chg1h = team_moves(ind, t)
+                rival = next((a.base for a in self.desk.agents.values() if a.team and a.team != team), "HUB")
+                self._say(review.team_entry_chat(self.base, team, chg24, chg1h, fill.price, stop,
+                                                 fill.price * (1 + tp), self.cfg.fee_rate_taker, rival), now, "entry")
+                await self.desk.notify(f"🟢 {self.base} entry filled: {fill.qty} at {fp(fill.price)}, stop {fp(stop)}")
+                return
             g = review.grade_entry(last_close, float(ind.ema50[t]), atr, float(ind.adx14[t]), float(ind.adx14[t - 1]),
                                    self.view.volume_ratio, fill.price, stop, self.cfg.fee_rate_taker, self.cfg.strategy)
             self._say(review.entry_chat(self.base, g, fill.price, stop), now, "entry")
@@ -411,6 +453,7 @@ class Agent:
             return
         v.last_price = self.last_price
         v.pot = self.pot()
+        v.team = self.team
         v.sparkline = [round(c.close, 8) for c in self.candles[-96:]]
         period = self._period()
         v.next_eval_ts = (now // period + 1) * period

@@ -116,6 +116,30 @@
   .agent.walk svg .armR { animation: swingS .5s ease-in-out infinite alternate; }
   .agent.walk svg .rig { animation: bounce .25s ease-in-out infinite alternate; }
   .agent.walk svg .shadow { animation: shad .25s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  /* poses for mimed interactions (no speech bubbles) */
+  .agent[class*=" p-"] svg .head, .agent[class*=" p-"] svg .rig { animation: none; }
+  .agent.p-type svg .armR { animation: typeR .28s ease-in-out infinite alternate; }
+  .agent.p-type svg .armL { animation: typeL .34s ease-in-out infinite alternate; }
+  .agent.p-type svg .head { transform: rotate(5deg); }
+  .agent.p-lean svg .rig { transform: rotate(5deg) translateX(1px); transition: transform .4s; }
+  .agent.p-lean svg .armR { transform: rotate(-35deg); }
+  .agent.p-point svg .armR { animation: pointA 1.2s ease-in-out infinite; }
+  .agent.p-point svg .head { transform: rotate(-3deg); }
+  .agent.p-nod svg .head { animation: nod .5s ease-in-out 3; }
+  .agent.p-shake svg .armR { animation: shakeA .22s ease-in-out infinite alternate; }
+  .agent.p-phone svg .armR { transform: rotate(-168deg); }
+  .agent.p-phone svg .head { animation: look 3s ease-in-out infinite; }
+  .agent.p-present svg .armR { animation: presentA 1.6s ease-in-out infinite; }
+  .agent.p-present svg .armL { transform: rotate(18deg); }
+  .agent.p-listen svg .armL { transform: rotate(6deg); }
+  .agent.p-listen svg .head { transform: rotate(2deg); }
+  svg .head, svg .armR, svg .armL { transition: transform .35s ease; }
+  @keyframes typeR { from { transform: rotate(-48deg); } to { transform: rotate(-40deg); } }
+  @keyframes typeL { from { transform: rotate(-30deg); } to { transform: rotate(-38deg); } }
+  @keyframes pointA { 0%, 100% { transform: rotate(-104deg); } 50% { transform: rotate(-96deg); } }
+  @keyframes nod { 50% { transform: rotate(9deg) translateY(1px); } }
+  @keyframes shakeA { from { transform: rotate(-62deg); } to { transform: rotate(-50deg); } }
+  @keyframes presentA { 0%, 100% { transform: rotate(-40deg); } 50% { transform: rotate(-70deg); } }
   @keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
   @keyframes swingS { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
   @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
@@ -262,6 +286,12 @@
   .potbar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff4e8aa; }
   .potbar b { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
   .hot { display: grid; gap: 6px; }
+  .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 12px; }
+  @media (max-width: 900px) { .teams { grid-template-columns: 1fr; } }
+  .teamhd { display: flex; align-items: center; gap: 8px; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
+  .teamhd .on { font-size: 10px; font-weight: 700; color: #120a24; background: var(--amb); border-radius: 99px; padding: 2px 8px; }
+  .teampnl { font-size: 28px; font-weight: 700; margin: 4px 0 2px; }
+  .teams .hot div { grid-template-columns: 44px minmax(0, 1fr) 58px 78px; font-size: 13px; }
   .hot div { display: grid; grid-template-columns: 56px minmax(0, 1fr) 64px 84px; align-items: center; gap: 10px; font-size: 14px; }
   .hot .bar { height: 10px; border-radius: 99px; background: #2a1a40; position: relative; overflow: hidden; }
   .hot .bar b { position: absolute; top: 0; bottom: 0; left: 50%; }
@@ -291,7 +321,7 @@
   <div class="floorrow">
     <div class="card"><h2 style="margin:0 0 10px">The pot</h2><div class="potbig" id="potBig">–</div><div class="potsub" id="potSub"></div>
       <div class="potbar"><i></i><b id="potBar"></b></div><p class="note" id="potNote" style="margin:10px 0 0"></p></div>
-    <div class="card"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Hot coins right now</h2><span class="note">Biggest rise over the last hour, all coins Coinbase sells in pounds</span></div>
+    <div class="card" id="hotCard"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Hot coins right now</h2><span class="note">Biggest rise over the last hour, all coins Coinbase sells in pounds</span></div>
       <div class="hot" id="hot" style="margin-top:12px"></div></div>
   </div>
 
@@ -452,7 +482,8 @@ const DESKS = [
 const theme = b => {
   if (FLOOR) {
     const i = S ? S.agents.findIndex(a => a.base === b) : -1;
-    if (i >= 0) return { ...DESKS[i], room: `${b} desk` };
+    if (i >= 0) { const tm = S.agents[i].team; return { ...DESKS[i], room: tm ? `${b} · ${tm === "dip" ? "dip hunters" : "momentum"}` : `${b} desk`,
+      vibe: tm === "dip" ? "Dip hunter: looks for coins at their lows that are starting to turn." : tm === "momentum" ? "Momentum chaser: rides the coins running hardest this hour." : DESKS[i].vibe }; }
     if (b === "HUB") return { c: "#ffb020", hero: "Floor", room: "" };
     return { c: "#b8a3c9", hero: b, room: b + " desk" };
   }
@@ -508,7 +539,7 @@ function buildShip() {
     el.title = `${th.hero} (${a.base}): click for details`;
     el.onclick = e => { e.stopPropagation(); openAgent(a.base); };
     ship.appendChild(el);
-    AG[a.base] = { el, i, x: r.cx + 4, y: r.floor, path: [], zone: "room", nextThink: performance.now() + 1500 + Math.random() * 4000 };
+    AG[a.base] = { el, i, x: r.cx + 4, y: r.floor, path: [], zone: "room", tasks: [], task: null, rest: performance.now() + 600 + i * 700 };
     positions[a.base] = "room-" + i;
   });
   startSpace();
@@ -526,37 +557,115 @@ function pathTo(a, target) {
   p.push([t.cx, FOOT_SPINE], [t.cx, t.door], [t.cx, t.floor], [target.x, target.y]);
   return p;
 }
-function think(a, view, now) {
-  a.nextThink = now + 5000 + Math.random() * 7000;
-  const busy = view.status === "IN POSITION" || view.status === "UNAVAILABLE" || view.status === "ERROR";
-  let target;
-  if (busy) { const [x, y] = roomSpot(a.i, true); target = { zone: "room", i: a.i, x, y }; }
-  else {
-    const r = Math.random();
-    if (r < .35) target = { zone: "spine", x: (Math.random() < .5 ? 38 : 57) + Math.random() * 5, hub: true };
-    else if (r < .5) target = { zone: "spine", x: room(Math.floor(Math.random() * 6)).cx + (Math.random() * 6 - 3) };
-    else { const [x, y] = roomSpot(a.i, r > .85); target = { zone: "room", i: a.i, x, y }; }
-  }
-  if (busy && a.zone === "room" && Math.abs(a.x - target.x) < 1 && !a.path.length) return;
-  a.path = pathTo(a, target); a.target = target;
+/* ---------- body language: purposeful walks and mimed meetings, no speech bubbles ----------
+   Each agent runs a short list of tasks: walk somewhere, wait for the others in the
+   meeting, then hold a pose (typing, pointing at a screen, nodding, a handshake...).
+   A director hands out small scenes to agents who are free. */
+const POSES = ["type", "point", "nod", "shake", "phone", "present", "listen", "lean"];
+function setPose(a, p) { POSES.forEach(c => a.el.classList.toggle("p-" + c, c === p)); }
+function faceTo(a, x) { if (x != null && Math.abs(x - a.x) > .2) a.el.classList.toggle("left", x < a.x); }
+const at = (i, dx = 0) => { const r = room(i); return { zone: "room", i, x: r.cx + 5 + dx, y: r.floor }; };
+const onSpine = x => ({ zone: "spine", x });
+const desk = i => at(i, 0), consoleX = i => room(i).cx + 9;
+const teamOf = base => { const v = S && S.agents.find(x => x.base === base); return v && v.team; };
+let scenes = 0;
+function give(base, tasks) { const a = AG[base]; if (!a) return; a.tasks = tasks; a.task = null; setPose(a, null); }
+function freeAgents(now) { return Object.keys(AG).filter(b => !AG[b].tasks.length && !AG[b].task && now > AG[b].rest); }
+function meeting(names) { return { id: ++scenes, n: names.length, ready: new Set(), t0: performance.now() }; }
+// --- the scenes ---------------------------------------------------------------
+function sceneDeskWork(b) {
+  const a = AG[b], v = S.agents.find(x => x.base === b), busy = v && v.status === "IN POSITION";
+  const t = [{ walk: desk(a.i) }, { pose: "type", ms: 5000 + Math.random() * 6000, face: consoleX(a.i) }];
+  if (Math.random() < .35) t.push({ pose: "lean", ms: 2200, face: consoleX(a.i) });
+  if (Math.random() < (busy ? .4 : .2)) t.push({ pose: "phone", ms: 3500, face: consoleX(a.i) - 20 });
+  t.push({ pose: "type", ms: 3000 + Math.random() * 3000, face: consoleX(a.i) });
+  give(b, t);
 }
-let lastT = 0;
+function sceneVisit(host, guest) {
+  // guest walks over to host's desk; both look at host's screen, guest points, host explains, both nod
+  const h = AG[host], m = meeting([host, guest]), hx = desk(h.i).x;
+  give(host, [{ walk: desk(h.i) }, { meet: m }, { pose: "type", ms: 1400, face: consoleX(h.i) }, { pose: "listen", ms: 2600, face: hx - 6 },
+    { pose: "point", ms: 2400, face: consoleX(h.i) }, { pose: "present", ms: 2200, face: hx - 6 }, { pose: "nod", ms: 1500, face: hx - 6 },
+    { pose: "type", ms: 4000, face: consoleX(h.i) }]);
+  give(guest, [{ walk: at(h.i, -6) }, { meet: m }, { pose: "listen", ms: 1400, face: consoleX(h.i) }, { pose: "point", ms: 2600, face: consoleX(h.i) },
+    { pose: "listen", ms: 2400, face: hx }, { pose: "lean", ms: 2200, face: consoleX(h.i) }, { pose: "nod", ms: 1500, face: hx },
+    { walk: desk(AG[guest].i) }, { pose: "type", ms: 3000, face: consoleX(AG[guest].i) }]);
+}
+function sceneHandshake(p, q) {
+  // meet halfway along the corridor, shake hands, a short exchange, back to work
+  const mid = (room(AG[p].i).cx + room(AG[q].i).cx) / 2, m = meeting([p, q]);
+  const [lx, rx] = [mid - 2.2, mid + 2.2], left = room(AG[p].i).cx <= room(AG[q].i).cx ? p : q;
+  const right = left === p ? q : p;
+  give(left, [{ walk: onSpine(lx) }, { meet: m }, { pose: "shake", ms: 1800, face: rx }, { pose: "present", ms: 2400, face: rx },
+    { pose: "listen", ms: 2400, face: rx }, { pose: "nod", ms: 1300, face: rx }, { walk: desk(AG[left].i) }, { pose: "type", ms: 3000, face: consoleX(AG[left].i) }]);
+  give(right, [{ walk: onSpine(rx) }, { meet: m }, { pose: "shake", ms: 1800, face: lx }, { pose: "listen", ms: 2400, face: lx },
+    { pose: "present", ms: 2400, face: lx }, { pose: "nod", ms: 1300, face: lx }, { walk: desk(AG[right].i) }, { pose: "type", ms: 3000, face: consoleX(AG[right].i) }]);
+}
+function sceneHuddle(names) {
+  // stand round the middle of the floor; each takes a turn to brief, the others listen and nod
+  const c = 50, m = meeting(names), spots = names.map((_, k) => c + (k - (names.length - 1) / 2) * 4.2);
+  names.forEach((b, k) => {
+    const t = [{ walk: onSpine(spots[k]) }, { meet: m }];
+    names.forEach((sp, j) => {
+      if (j === k) t.push({ pose: "present", ms: 2600, face: k < names.length / 2 ? c + 3 : c - 3 }, { pose: "point", ms: 1400, face: c });
+      else t.push({ pose: "listen", ms: 2600, face: spots[j] }, { pose: Math.random() < .6 ? "nod" : "listen", ms: 1400, face: spots[j] });
+    });
+    t.push({ walk: desk(AG[b].i) }, { pose: "type", ms: 3000, face: consoleX(AG[b].i) });
+    give(b, t);
+  });
+}
+function meetFor(names) { // crew comms: the agents in a conversation go and talk it through
+  const now = performance.now(), free = new Set(freeAgents(now));
+  const who = names.filter(b => AG[b] && (free.has(b) || AG[b].task?.pose === "type"));
+  if (who.length >= 3 && Math.random() < .5) sceneHuddle(who.slice(0, 4));
+  else if (who.length >= 2) (Math.random() < .5 ? sceneVisit(who[0], who[1]) : sceneHandshake(who[0], who[1]));
+}
+function direct(now) {
+  const free = freeAgents(now).sort(() => Math.random() - .5);
+  if (!free.length) return;
+  const b = free[0], v = S.agents.find(x => x.base === b);
+  if (v && (v.status === "IN POSITION" || v.status === "UNAVAILABLE" || v.status === "ERROR")) return sceneDeskWork(b);
+  const r = Math.random(), mates = free.slice(1);
+  if (r < .2 && mates.length >= 2) {
+    const team = teamOf(b), same = mates.filter(x => teamOf(x) === team);
+    return sceneHuddle([b, ...(team && same.length >= 2 ? same : mates).slice(0, 2)]);
+  }
+  if (r < .5) { // visit a colleague who is working at their desk (or free)
+    const hosts = Object.keys(AG).filter(x => x !== b && (mates.includes(x) || AG[x].task?.pose === "type"));
+    if (hosts.length) { const h = hosts[Math.floor(Math.random() * hosts.length)]; return sceneVisit(h, b); }
+  }
+  if (r < .65 && mates.length) return sceneHandshake(b, mates[0]);
+  sceneDeskWork(b);
+}
+let lastT = 0, lastDirect = 0;
 function tick(now) {
   const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
   const ship = $("ship"), W = ship.clientWidth, H = ship.clientHeight;
+  if (now - lastDirect > 1200) { lastDirect = now; direct(now); }
   for (const base in AG) {
-    const a = AG[base], view = S.agents.find(v => v.base === base);
-    if (now > a.nextThink && view) think(a, view, now);
+    const a = AG[base];
+    if (!a.task && a.tasks.length) { // start the next task
+      a.task = a.tasks.shift();
+      if (a.task.walk) { setPose(a, null); a.path = pathTo(a, a.task.walk); a.target = a.task.walk; }
+      else if (a.task.pose) { a.until = now + a.task.ms; setPose(a, a.task.pose); faceTo(a, a.task.face); }
+      else if (a.task.meet) { a.task.meet.ready.add(base); setPose(a, "listen"); }
+    }
     let moving = false;
-    if (a.path.length) {
-      const [tx, ty] = a.path[0];
-      const dxp = (tx - a.x) * W / 100, dyp = (ty - a.y) * H / 100, dist = Math.hypot(dxp, dyp), step = 46 * dt;
-      if (dist <= step) { a.x = tx; a.y = ty; a.path.shift(); }
-      else { a.x += (dxp / dist) * step * 100 / W; a.y += (dyp / dist) * step * 100 / H; }
-      moving = true;
-      if (Math.abs(dxp) > 1) a.el.classList.toggle("left", dxp < 0);
-      if (!a.path.length && a.target) { a.zone = a.target.zone; positions[base] = a.target.zone === "room" ? "room-" + a.i : a.target.hub ? "hub" : "spine"; }
-      else if (a.path.length && a.zone === "room" && a.y > room(a.i).door - 0.5 === room(a.i).top) positions[base] = "corridor";
+    if (a.task && a.task.walk) {
+      if (a.path.length) {
+        const [tx, ty] = a.path[0];
+        const dxp = (tx - a.x) * W / 100, dyp = (ty - a.y) * H / 100, dist = Math.hypot(dxp, dyp), step = 52 * dt;
+        if (dist <= step) { a.x = tx; a.y = ty; a.path.shift(); }
+        else { a.x += (dxp / dist) * step * 100 / W; a.y += (dyp / dist) * step * 100 / H; }
+        moving = true;
+        if (Math.abs(dxp) > 1) a.el.classList.toggle("left", dxp < 0);
+      }
+      if (!a.path.length) { a.zone = a.target.zone; positions[base] = a.target.zone === "room" ? "room-" + a.i : "spine"; a.task = null; }
+    } else if (a.task && a.task.pose) {
+      if (now > a.until) { a.task = null; if (!a.tasks.length) { setPose(a, "listen"); a.rest = now + 800 + Math.random() * 2500; } }
+    } else if (a.task && a.task.meet) {
+      const m = a.task.meet;
+      if (m.ready.size >= m.n || now - m.t0 > 25000) a.task = null; // everyone's here (or give up waiting)
     }
     a.el.classList.toggle("walk", moving);
     a.el.style.left = a.x + "%"; a.el.style.top = a.y + "%";
@@ -564,12 +673,7 @@ function tick(now) {
   }
   requestAnimationFrame(tick);
 }
-function say(base, text) {
-  const el = AG[base] && AG[base].el; if (!el) return;
-  el.querySelector(".bubble")?.remove();
-  const b = document.createElement("div"); b.className = "bubble"; b.textContent = text; el.appendChild(b);
-  setTimeout(() => b.remove(), 6500);
-}
+function say() {} // no speech bubbles: conversations show in crew comms and as mimed meetings
 
 /* ---------- space: stars, a passing planet, a black hole ---------- */
 function startSkyline() {
@@ -647,6 +751,15 @@ const f1 = v => Math.abs(v).toFixed(1);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const other = (list, not) => list.filter(o => !not.includes(o.base));
 const TOPICS = [
+  // dip hunters vs momentum chasers: an honest argument with the real numbers
+  L => { if (!S.teams) return null; const T = S.teams, rot = S.rotation || {}, lows = rot.lows || [], up = rot.ranked || [];
+    const d = L.filter(a => a.team === "dip"), m = L.filter(a => a.team === "momentum"); if (!d.length || !m.length) return null;
+    const a = pick(d), b = pick(m), lo = lows[0], hi = up[0]; if (!lo || !hi) return null;
+    const sc = t => `${(T[t].pnl || 0) >= 0 ? "+" : "−"}£${Math.abs(T[t].pnl || 0).toFixed(2)} from ${T[t].trades || 0} trade${T[t].trades === 1 ? "" : "s"}`;
+    const out = [[a.base, lo.change_24h_pct < 0 ? `${lo.base} is ${pctTxt(lo.change_24h_pct)} on the day and ${f1(lo.off_low_pct)}% off its low. ${lo.change_24h_pct <= -8 ? "That's deep enough for us, now we wait for the selling to ease." : "Not deep enough for our rule yet, we want 8% down."}` : `Nothing is actually down on the day. Weakest is ${lo.base} at ${pctTxt(lo.change_24h_pct)}, so the dip side sits on its hands.`],
+      [b.base, hi.move_pct >= 3 ? `${hi.base} is up ${f1(hi.move_pct)}% this hour. That's our kind of coin.` : `Best mover is ${hi.base} at ${pctTxt(hi.move_pct)} this hour. Under our 3% bar, so we wait too.`],
+      [pick(d.filter(x => x !== a).concat([a])).base, `Scoreboard: dip hunters ${sc("dip")}, momentum ${sc("momentum")}. Fees are 1.2% a round trip, so whoever trades less badly probably wins.`]];
+    return out; },
   // who is closest to a buy, and what is missing
   L => { const s = L.filter(a => core(a).length).sort((x, y) => nOk(y) - nOk(x)); if (s.length < 2) return null;
     const a = s[0], b = pick(s.slice(1)), miss = core(a).filter(c => !c.passed).map(c => (c.plain || c.label).replace(/^./, x => x.toLowerCase()));
@@ -703,7 +816,8 @@ function chatter() {
   for (const k of [...TOPICS.keys()].sort(() => Math.random() - .5)) {
     const conv = TOPICS[k](L);
     if (!conv || conv.some(([, t]) => SAID.has(t))) continue;
-    conv.forEach(([who, t], n) => { SAID.add(t); setTimeout(() => { say(who, t); addFeed({ agent: who, line: t, ts: Date.now() / 1000, talk: true }); }, n * 3200); });
+    conv.forEach(([who, t], n) => { SAID.add(t); setTimeout(() => { addFeed({ agent: who, line: t, ts: Date.now() / 1000, talk: true }); }, n * 3200); });
+    meetFor([...new Set(conv.map(([who]) => who))]);
     return;
   }
 }
@@ -784,10 +898,32 @@ function renderFloor() {
   const items = (ranked.length ? ranked : S.agents.map(a => ({ base: a.base, move_pct: 0 }))).map(r => {
     const a = S.agents.find(x => x.base === r.base); return `<span>${escapeHtml(r.base)} ${a ? px(a.last_price) : ""} <b class="${r.move_pct >= 0 ? "u" : "d"}">${pctTxt(r.move_pct)}</b></span>`; }).join("");
   $("tapeIn").innerHTML = items + items;
+  if (S.teams) renderTeams();
+}
+const TEAM_NAME = { dip: "Dip hunters", momentum: "Momentum chasers" };
+const TEAM_RULE = { dip: "Coins down 8%+ in 24h. Buy when selling eases (RSI back above 25). Target +6%, stop −4%.",
+  momentum: "Coins up 3%+ in the last hour and above their 20 EMA. Target +6%, stop −3%." };
+function renderTeams() {
+  const rot = S.rotation || {}, lu = rot.lineup || [], T = S.teams;
+  const col = (team, rows, fmt) => { const t = T[team] || {}, mine = lu.filter(p => p.team === team).map(p => p.base);
+    const lead = (T.dip.pnl || 0) === (T.momentum.pnl || 0) ? "" : ((T[team].pnl || 0) > (T[team === "dip" ? "momentum" : "dip"].pnl || 0) ? `<span class="on">leading</span>` : "");
+    return `<div class="teamcol"><div class="teamhd"><b>${TEAM_NAME[team]}</b>${lead}</div>
+      <div class="teampnl ${(t.pnl || 0) >= 0 ? "pnlpos" : "pnlneg"}">${(t.pnl || 0) >= 0 ? "+" : "−"}${money(Math.abs(t.pnl || 0))}</div>
+      <div class="note">${t.trades || 0} closed trade${t.trades === 1 ? "" : "s"} · ${t.wins || 0} won · ${t.open || 0} open</div>
+      <div class="note" style="margin:6px 0">${TEAM_RULE[team]}</div>
+      <div class="note"><b>On desks:</b> ${mine.join(", ") || "none"}</div>
+      <div class="hot" style="margin-top:8px">${rows.slice(0, 5).map(r => fmt(r, mine.includes(r.base))).join("") || `<p class="note">Nothing qualifies yet.</p>`}</div></div>`; };
+  const bar = (v, mx) => `<span class="bar"><b style="${v >= 0 ? "left:50%" : `left:${50 - Math.min(50, Math.abs(v) / mx * 50)}%`};width:${Math.min(50, Math.abs(v) / mx * 50)}%;background:${v >= 0 ? "#3ce58b" : "#ff5c7a"}"></b></span>`;
+  const lows = rot.lows || [], ranked = rot.ranked || [];
+  const m1 = Math.max(1, ...lows.map(r => Math.abs(r.change_24h_pct))), m2 = Math.max(.5, ...ranked.map(r => Math.abs(r.move_pct)));
+  $("hotCard").innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Team scoreboard</h2><span class="note">Both teams scan every coin Coinbase sells in pounds, every 15 minutes</span></div>
+    <div class="teams">${col("dip", lows, (r, on) => `<div><b>${escapeHtml(r.base)}</b>${bar(r.change_24h_pct, m1)}<span class="${r.change_24h_pct >= 0 ? "pnlpos" : "pnlneg"}" style="text-align:right">${pctTxt(r.change_24h_pct)}</span><span class="${on ? "on" : "off"}">${on ? "on a desk" : f1(r.off_low_pct) + "% off low"}</span></div>`)}
+    ${col("momentum", ranked, (r, on) => `<div><b>${escapeHtml(r.base)}</b>${bar(r.move_pct, m2)}<span class="${r.move_pct >= 0 ? "pnlpos" : "pnlneg"}" style="text-align:right">${pctTxt(r.move_pct)}</span><span class="${on ? "on" : "off"}">${on ? "on a desk" : "1h move"}</span></div>`)}</div>
+    <p class="note" style="margin:10px 0 0">Left list: change over 24 hours (coins at their lows first). Right list: change over the last hour. Both teams pay 0.6% a side in fees, so a trade needs about +1.2% just to break even.</p>`;
 }
 function renderCrew() {
   $("crew").innerHTML = S.agents.map(a => { const th = theme(a.base);
-    return `<div style="--c:${th.c}"><i></i><b>${escapeHtml((th.hero || a.base).toUpperCase())}</b><span>${a.base} · ${a.status === "IN POSITION" ? "in a trade" : a.status === "UNAVAILABLE" ? "offline" : a.status.toLowerCase()}</span></div>`; }).join("");
+    return `<div style="--c:${th.c}"><i></i><b>${escapeHtml((th.hero || a.base).toUpperCase())}</b><span>${a.base}${a.team ? " · " + (a.team === "dip" ? "dip hunter" : "momentum") : ""} · ${a.status === "IN POSITION" ? "in a trade" : a.status === "UNAVAILABLE" ? "offline" : a.status.toLowerCase()}</span></div>`; }).join("");
 }
 function renderAgents() {
   renderCrew();

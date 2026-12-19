@@ -70,3 +70,60 @@ class MoverScanner:
             if r["base"] not in held:
                 out.append(r)
         return out
+
+
+DIP_SLOTS, MOM_SLOTS = 3, 3
+KEEP_TOP = 5  # a free agent keeps its coin while it stays in its team's top 5 (avoids constant swapping)
+
+
+class TeamScanner(MoverScanner):
+    """Two teams scanning every GBP coin each 15 minutes:
+    slots 0-2 are dip hunters (coins furthest down over 24h, i.e. at their lows),
+    slots 3-5 are momentum chasers (biggest risers over the last hour).
+    A coin is only ever on one desk, and an agent in a trade keeps its coin."""
+
+    def ranked_dips(self, t: int) -> list[dict]:
+        rows = []
+        for b, cs in self.candles.items():
+            ix = self.idx[b]
+            last = ix.get(t - 900)
+            if last is None:
+                continue
+            day = [cs[i] for i in range(max(0, last - 95), last + 1) if cs[i].start >= t - 86400]
+            vol = sum(c.close * c.volume for c in day)
+            if len(day) < 60 or vol < MIN_GBP_24H:
+                continue
+            low = min(c.low for c in day)
+            rows.append({"base": b, "change_24h_pct": (cs[last].close / day[0].open - 1) * 100,
+                         "off_low_pct": (cs[last].close / low - 1) * 100, "volume_gbp": vol})
+        rows.sort(key=lambda r: r["change_24h_pct"])
+        return rows
+
+    def pick_teams(self, t: int, held: dict[int, str], current: dict[int, str] | None = None) -> list[dict]:
+        """One row per filled slot: {slot, base, team, ...}. `held` maps slot -> coin it must keep
+        (agent in a trade). Free agents keep their coin while it stays in their team's top 5, so the line-up only changes when the picture really changes."""
+        dips, risers = self.ranked_dips(t), self.ranked(t)
+        held = dict(held)
+        taken = set(held.values())
+        for slot, b in (current or {}).items():
+            if slot in held or b in taken:
+                continue
+            rows = dips if slot < DIP_SLOTS else risers
+            if b in [r["base"] for r in rows if r["base"] not in taken][:KEEP_TOP]:
+                held[slot] = b
+                taken.add(b)
+        out: list[dict | None] = [None] * (DIP_SLOTS + MOM_SLOTS)
+        for slot, b in held.items():
+            team = "dip" if slot < DIP_SLOTS else "momentum"
+            src = {r["base"]: r for r in (dips if team == "dip" else risers)}
+            out[slot] = src.get(b, {"base": b}) | {"team": team, "slot": slot}
+        for team, rows, slots in (("dip", dips, range(DIP_SLOTS)),
+                                  ("momentum", risers, range(DIP_SLOTS, DIP_SLOTS + MOM_SLOTS))):
+            free = iter([r for r in rows if r["base"] not in taken])
+            for s in slots:
+                if out[s] is None:
+                    r = next(free, None)
+                    if r is not None:
+                        out[s] = r | {"team": team, "slot": s}
+                        taken.add(r["base"])
+        return [r for r in out if r is not None]

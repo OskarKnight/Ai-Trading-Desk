@@ -28,6 +28,11 @@ BLOCKER = {
     "no_position": "already holding",
     "desk": "desk limits",
     "session": "outside UK trading hours",
+    "dip_24h": "it isn't down enough over 24h to count as a dip",
+    "dip_bounce": "still falling, no sign of a bounce yet (RSI)",
+    "mom_1h": "it isn't rising fast enough this hour",
+    "mom_ema20": "price is under its 20 EMA",
+    "no_team_signal": "no dip-bounce or momentum signal",
 }
 # And what it means when the check PASSES, for the checklist.
 PLAIN = {
@@ -40,10 +45,14 @@ PLAIN = {
     "no_position": "Not already holding",
     "desk": "Desk limits OK",
     "session": "Inside UK trading hours",
+    "dip_24h": "Big drop in the last 24h (a coin at its lows)",
+    "dip_bounce": "Selling easing off (RSI turning up)",
+    "mom_1h": "Rising fast in the last hour",
+    "mom_ema20": "Price above its 20 EMA",
 }
 
 # The order blockers are reported in: the big picture first.
-_BLOCK_ORDER = ["trend", "above_ema50", "ema_stack", "adx_level", "adx_rising", "rsi_cross", "desk", "session",
+_BLOCK_ORDER = ["dip_24h", "mom_1h", "dip_bounce", "mom_ema20", "trend", "above_ema50", "ema_stack", "adx_level", "adx_rising", "rsi_cross", "desk", "session",
                 "no_position"]
 
 
@@ -126,6 +135,23 @@ def entry_chat(base: str, g: EntryGrade, fill: float, stop: float) -> list[tuple
                         + " Also, ".join(b[0].upper() + b[1:] for b in g.bad[:2])
                         + ". The rules fired, but I wouldn't bet on this one."))
     return out
+
+
+def team_entry_chat(base: str, team: str, chg24: float, chg1h: float, fill: float, stop: float, target: float,
+                    fee_rate: float, rival: str) -> list[tuple[str, str]]:
+    """A dip hunter or momentum chaser explains the buy; the other team pushes back."""
+    be = 2 * fee_rate * 100
+    if team == "dip":
+        me = (f"Bought {base} at {fp(fill)} after a {chg24 * 100:+.1f}% day. Selling looks like it's easing. "
+              f"Target {fp(target)}, stop {fp(stop)}.")
+        them = (f"Momentum side here: you're catching a falling knife on {base}. It's still down "
+                f"{abs(chg24) * 100:.1f}% on the day and needs +{be:.1f}% just to pay fees. Prove me wrong.")
+    else:
+        me = (f"Bought {base} at {fp(fill)}, it's up {chg1h * 100:+.1f}% this hour and holding above its 20 EMA. "
+              f"Target {fp(target)}, stop {fp(stop)}.")
+        them = (f"Dip side here: buying {base} after a {chg1h * 100:+.1f}% hour means buying from people "
+                f"taking profit. Fees are {be:.1f}% round trip, so it has to keep going.")
+    return [(base, me), (rival, them)]
 
 
 # -------------------------------------------------------------------- exits

@@ -31,7 +31,7 @@ from app.data import MarketData, ReplayFeed
 from app.db import Database
 from app.desk import Desk
 from app.strategy import CANDLE_SECONDS, MIN_CANDLES, UK_TZ
-from app.rotation import GBP_UNIVERSE, MoverScanner
+from app.rotation import GBP_UNIVERSE, MoverScanner, TeamScanner
 from app.weekly import day_bounds, day_label, uk_day, week_summary
 from scripts.build_snapshot import inject
 
@@ -93,17 +93,44 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
     note = title + (f"Week-long paper run with {cfg.paper_starting_equity:g} virtual {cfg.quote}. "
                     f"No Coinbase account is connected and no real orders are placed.")
 
-    scanner = MoverScanner(by_base) if cfg.rotate_daily else None
+    teams = cfg.teams and cfg.rotate_daily
+    scanner = (TeamScanner(by_base) if teams else MoverScanner(by_base)) if cfg.rotate_daily else None
 
     async def desk_for(markets: tuple[str, ...] | None) -> Desk:
         c = dataclasses.replace(cfg, markets=markets) if markets else cfg
         d = Desk(c, broker, feed, db, clock=lambda: clock["t"])
+        if teams:
+            d.team_of = {p["base"]: p["team"] for p in runst.get("lineup", [])}
         d.quote_note = note
         await d.start()
         return d
 
+    def rescan_teams(d: Desk | None, t: int) -> list[dict] | None:
+        """Team desk: new line-up if the coins at their lows or the fastest risers changed."""
+        cur = runst.get("lineup", [])
+        held = {c["slot"]: c["base"] for c in cur
+                if d is not None and c["base"] in d.agents and d.agents[c["base"]].position is not None}
+        picks = scanner.pick_teams(t, held, {c["slot"]: c["base"] for c in cur})
+        if d is not None and [(p["slot"], p["base"]) for p in picks] == [(c["slot"], c["base"]) for c in cur]:
+            return None
+        old = {c["base"] for c in cur}
+        new = [p for p in picks if p["base"] not in old]
+        gone = [c["base"] for c in cur if c["base"] not in {p["base"] for p in picks}]
+        talk = [p for p in new if (p["team"] == "dip" and p.get("change_24h_pct", 0) <= -5)
+                or (p["team"] == "momentum" and p.get("move_pct", 0) >= 1)]
+        if d is not None and talk:
+            d.chatter("HUB", "rotation", (", ".join(gone) + " out. " if gone else "") + ", ".join(
+                f"{p['base']} to the dip hunters ({p['change_24h_pct']:+.1f}% in 24h, {p['off_low_pct']:.1f}% off its low)"
+                if p["team"] == "dip" else f"{p['base']} to the momentum chasers ({p['move_pct']:+.1f}% in the last hour)"
+                for p in talk) + ".", t)
+        runst["lineup"] = picks
+        runst["swaps"] = runst.get("swaps", 0) + 1
+        return picks
+
     def rescan(d: Desk | None, t: int) -> list[dict] | None:
         """New line-up if the biggest movers changed, else None."""
+        if teams:
+            return rescan_teams(d, t)
         held = [a.base for a in d.agents.values() if a.position is not None] if d else []
         picks = scanner.pick(t, held)
         cur = runst.get("lineup", [])
@@ -129,7 +156,8 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
 
     desk = None
     if scanner:
-        rescan(None, runst["last_t"] // CANDLE_SECONDS * CANDLE_SECONDS)
+        if not runst.get("lineup") or (teams and "slot" not in runst["lineup"][0]):
+            rescan(None, runst["last_t"] // CANDLE_SECONDS * CANDLE_SECONDS)  # first cycle: nobody holds anything yet
         desk = await desk_for(tuple(p["base"] for p in runst["lineup"]))
     else:
         desk = await desk_for(None)
@@ -148,7 +176,18 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
         t += CANDLE_SECONDS
         steps += 1
     clock["t"] = runst["last_t"] + 5
-    if scanner and steps:
+    if teams and steps:
+        lows = scanner.ranked_dips(runst["last_t"] + CANDLE_SECONDS)[:3]
+        top = scanner.ranked(runst["last_t"] + CANDLE_SECONDS)[:3]
+        lu = runst.get("lineup", [])
+        desk.chatter("HUB", "scan", f"Scanned all {len(by_base)} GBP coins {steps} times up to {_hhmm(runst['last_t'] + CANDLE_SECONDS)}. "
+                     + (("At their lows: " if lows[0]["change_24h_pct"] < 0 else "Nothing is down on the day; weakest: ")
+                        + ", ".join(f"{r['base']} {r['change_24h_pct']:+.1f}% (24h)" for r in lows) + ". " if lows else "")
+                     + ("Fastest risers: " + ", ".join(f"{r['base']} {r['move_pct']:+.1f}% (1h)" for r in top) + ". " if top else "")
+                     + "Dip hunters on " + (", ".join(p["base"] for p in lu if p["team"] == "dip") or "nothing")
+                     + "; momentum chasers on " + (", ".join(p["base"] for p in lu if p["team"] == "momentum") or "nothing") + ".",
+                     runst["last_t"] + CANDLE_SECONDS)
+    elif scanner and steps:
         top = scanner.ranked(runst["last_t"] + CANDLE_SECONDS)[:3]
         desk.chatter("HUB", "scan", f"Caught up {steps} fifteen-minute checks to {_hhmm(runst['last_t'] + CANDLE_SECONDS)}. "
                      + ("Top movers now: " + ", ".join(f"{r['base']} {r['move_pct']:+.1f}%" for r in top) + ". " if top else "")
@@ -164,7 +203,8 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
     sim_now = runst["last_t"]
     trades = [dict(r) for r in db.trades(limit=10000)]
     if cfg.rotate_daily:
-        week = week_summary(by_base, trades, runst["first_day"], sim_now, factor, cfg.strategy, cfg.fee_rate_taker)
+        week = week_summary(by_base, trades, runst["first_day"], sim_now, factor,
+                            None if teams else cfg.strategy, cfg.fee_rate_taker)
     else:
         week = desk.week(first_day=runst["first_day"], now=sim_now)
     week["preview"] = False
@@ -191,6 +231,9 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
     if cfg.rotate_daily:
         state["rotation"] = {"lineup": runst.get("lineup", []), "swaps": runst.get("swaps", 0),
                              "ranked": scanner.ranked(sim_now + CANDLE_SECONDS)[:10]}
+        if teams:
+            state["rotation"]["lows"] = scanner.ranked_dips(sim_now + CANDLE_SECONDS)[:10]
+            state["teams"] = team_scores(trades)
     state["style"] = cfg.dashboard_style
     state["run"] = {**runst, "day": min(day_n, days), "days": days, "steps_this_cycle": steps,
                     "finished": runst["last_t"] >= runst["end_ts"]}
@@ -216,6 +259,27 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
     }
     (state_dir / "status.json").write_text(json.dumps(status, indent=1, default=float), encoding="utf-8")
     return status
+
+
+def team_scores(trades: list[dict]) -> dict:
+    """P/L, trades and wins per team. A sell belongs to the team that made the buy before it."""
+    out = {t: {"pnl": 0.0, "trades": 0, "wins": 0, "open": 0} for t in ("dip", "momentum")}
+    last_team: dict[str, str] = {}
+    for r in sorted(trades, key=lambda r: (r["ts"], r["side"] != "BUY")):
+        if r["side"] == "BUY":
+            reason = r.get("reason") or ""
+            last_team[r["market"]] = "dip" if "(dip)" in reason else "momentum" if "(momentum)" in reason else ""
+            if last_team[r["market"]]:
+                out[last_team[r["market"]]]["open"] += 1
+        else:
+            team = last_team.pop(r["market"], "")
+            if team:
+                o = out[team]
+                o["open"] -= 1
+                o["trades"] += 1
+                o["pnl"] += r["pnl"] or 0
+                o["wins"] += (r["pnl"] or 0) > 0
+    return out
 
 
 def main() -> None:

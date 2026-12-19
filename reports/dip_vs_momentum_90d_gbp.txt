@@ -1,0 +1,10 @@
+Last 90 days, all 18 GBP coins, rescan every 15 min, 3 agents x 10 = 30 per team, flat by 23:45 UK. Average coin moved -30.1% over the period.
+Rule                                 Trades  Win% Avg move  Net @0.6%   @0.25%     @0%
+B1 down 3%+, RSI back above 30          232   52%   +0.05%     -16.91    -8.48   +1.01
+B2 down 5%+, buy straight away          412   46%   -0.20%     -24.77   -17.69   -6.84
+B3 B1 with +4% / -3%                    203   50%   +0.07%     -15.41    -7.39   +1.17
+B4 at 24h low, RSI under 30             354   46%   -0.32%     -24.95   -18.81  -10.01
+B5 down 8%+, RSI back above 25, +6/-4     46   50%   +1.03%      -0.81    +2.40   +4.93
+M1 top 1h riser, straight away          591   54%   +0.19%     -25.32   -13.94  +12.20
+M2 top 1h riser over EMA20, +4/-3       387   48%   +0.11%     -22.52   -12.54   +2.87
+M3 up 3%+ in 1h over EMA20, +6/-3       117   46%   +0.36%      -8.44    -2.26   +3.66
