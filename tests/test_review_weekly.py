@@ -99,3 +99,21 @@ def test_agent_budget_caps_each_trade_to_its_own_pot():
     for t in buys:
         assert t["qty"] * t["price"] + t["fee"] <= 10.0 + 1e-6
     assert desk.agents["BTC"].pot() == 10.0 + sum(t["pnl"] or 0 for t in db.trades(10000) if t["side"] == "SELL")
+
+
+def test_day_trading_is_flat_every_night():
+    cs = _trend_candles(1500)
+    desk, clock, db, b = _desk(cs, {"flat_by_day_end": True})
+    clock["t"] = cs[400].start
+    run(desk.start())
+    for c in cs[400:]:
+        clock["t"] = c.close_time + 5
+        run(desk.run_cycle(c.close_time))
+    rows = sorted(db.trades(10000), key=lambda r: (r["ts"], r["id"]))
+    buys = [r for r in rows if r["side"] == "BUY"]
+    assert buys
+    for buy in buys:
+        sell = next((r for r in rows if r["side"] == "SELL" and r["ts"] >= buy["ts"]), None)
+        if sell is not None:
+            assert weekly.uk_day(sell["ts"] - 1) == weekly.uk_day(buy["ts"])
+    assert any(r["reason"].startswith("end of day") for r in rows) or all(r["reason"] != "entry" for r in rows[-1:])

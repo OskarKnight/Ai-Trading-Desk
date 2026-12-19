@@ -25,7 +25,7 @@ from pathlib import Path
 
 from app.backtest import backtest_from_coinbase, result_to_json
 from app.broker.paper import PaperBroker
-from app.config import load_config
+from app.config import ROOT, load_config
 from app.data import MarketData, ReplayFeed
 from app.db import Database
 from app.desk import Desk
@@ -44,7 +44,8 @@ def _first_day(ts: int) -> str:
     return local.strftime("%Y-%m-%d")
 
 
-async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0) -> dict:
+async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config: str | None = None,
+              title: str = "") -> dict:
     state_dir.mkdir(parents=True, exist_ok=True)
     saved = state_dir / "paper.db"
     if saved.exists() and not reset:
@@ -52,7 +53,7 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0) -> dic
     elif WORK.exists():
         WORK.unlink()
     db = Database(WORK)
-    cfg = load_config()
+    cfg = load_config(ROOT / config if config else None)
     factor = cfg.candle_factor
     now = int(time.time())
     # The newest step we can simulate: its fill price is the next 15m candle's open,
@@ -81,7 +82,7 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0) -> dic
     clock = {"t": runst["last_t"]}
     broker = PaperBroker(db, cfg.paper_starting_equity, cfg.fee_rate_taker, cfg.paper_slippage_pct)
     desk = Desk(cfg, broker, ReplayFeed(candles, products), db, clock=lambda: clock["t"])
-    desk.quote_note = (f"Week-long paper run with {cfg.paper_starting_equity:g} virtual {cfg.quote}. "
+    desk.quote_note = title + (f"Week-long paper run with {cfg.paper_starting_equity:g} virtual {cfg.quote}. "
                        f"No Coinbase account is connected and no real orders are placed.")
     await desk.start()
     end = min(t_max, runst["end_ts"])
@@ -155,9 +156,11 @@ def main() -> None:
     ap.add_argument("--state", default="/mnt/project-files/paper")
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--reset", action="store_true")
+    ap.add_argument("--config", default=None, help="config file in the repo, e.g. config-daytrade.yaml")
+    ap.add_argument("--title", default="")
     ap.add_argument("--backdate", type=int, default=0, help="testing only: start the run N days in the past")
     a = ap.parse_args()
-    st = asyncio.run(run(Path(a.state), a.days, a.reset, a.backdate))
+    st = asyncio.run(run(Path(a.state), a.days, a.reset, a.backdate, a.config, a.title))
     r = st["run"]
     print(f"Simulated {st['steps']} steps. Day {r['day']}/{r['days']}. Equity {st['equity']:.2f}. "
           f"Open: {[p['base'] for p in st['open_positions']] or 'none'}. Trades so far: {len(st['trades'])}.")

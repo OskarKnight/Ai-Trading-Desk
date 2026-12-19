@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import TYPE_CHECKING
@@ -23,6 +24,7 @@ from app.strategy import (
     should_exit,
     stop_limit_price,
     stop_price,
+    UK_TZ,
 )
 from app.strategy import _fmt as fp
 
@@ -252,6 +254,12 @@ class Agent:
             return
         ind = compute_indicators(bars, self._period())
         t = len(ind) - 1
+        uk_min = datetime.fromtimestamp(now, tz=timezone.utc).astimezone(UK_TZ)
+        uk_min = uk_min.hour * 60 + uk_min.minute
+        if self.cfg.flat_by_day_end and self.position is not None and uk_min >= 23 * 60 + 45:
+            await self._exit(now, ind.close[t], "end of day (day trading)")
+            self._update_view(now, ind)
+            return
         if self.position is not None:
             if should_exit(ind, t, self.cfg.strategy):
                 await self._exit(now, ind.close[t], "rule exit (close < EMA50)")
@@ -267,6 +275,8 @@ class Agent:
             chk = risk.DeskCheck(False, "agent paused")
         elif self.stale:
             chk = risk.DeskCheck(False, "no fresh candles for over an hour")
+        elif self.cfg.flat_by_day_end and uk_min >= 23 * 60:
+            chk = risk.DeskCheck(False, "day trading: no new trades after 23:00 UK")
         d = evaluate_entry(ind, t, self.cfg.strategy, has_position=False, desk_ok=chk.ok, desk_reason=chk.reason)
         await self._log(now, "decision", format_decision(self.base, d), review.plain_decision(self.base, d))
         self._update_view(now, ind, d)

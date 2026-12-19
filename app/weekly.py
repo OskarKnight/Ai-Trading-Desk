@@ -28,9 +28,10 @@ def day_label(day: str) -> str:
 
 
 def window_label(start: int, period: int) -> str:
-    f = lambda ts: datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(UK_TZ).strftime("%H")
+    fmt = "%H" if period >= 3600 else "%H:%M"
+    f = lambda ts: datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(UK_TZ).strftime(fmt)
     end = f(start + period)
-    return f"{f(start)}–{'24' if end == '00' else end}"
+    return f"{f(start)}–{'24' if end == '00' else '24:00' if end == '00:00' else end}"
 
 
 def _pct(x: float) -> str:

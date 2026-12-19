@@ -1,0 +1,28 @@
+# Day-trading TEST run (paper only). Same rules on 15-minute candles, flat by end of day.
+quote: GBP                  # GBP or USDC. XRP-GBP is not listed on Coinbase; USDC has all six coins.
+markets: [BTC, ETH, SOL, XRP, ADA, LINK]
+
+# Strategy. These are the 4h rules chosen after the backtest (see reports/).
+# The original brief was timeframe 15m with require_close_above_ema50: false.
+timeframe: 15m               # 15m, 1h or 4h (built from 15-minute candles)
+require_close_above_ema50: true
+exit_rule: close_below_ema50   # or ema20_below_ema50
+adx_threshold: 20
+rsi_trigger: 45
+atr_stop_mult: 2.0
+session_filter: false
+
+# Risk
+risk_pct: 0.01
+max_alloc_pct: 0.20
+max_open_positions: 6
+daily_loss_limit_pct: 0.03
+# daily_loss_limit_fixed: 5   # use a fixed amount instead of a percentage
+slippage_guard_pct: 0.005
+
+# Fees and paper trading
+fee_rate_taker: 0.006       # replace with your real Coinbase fee tier
+paper_slippage_pct: 0.0005
+paper_starting_equity: 60
+agent_budget: 10   # each of the 6 agents gets its own 10 GBP pot
+flat_by_day_end: true   # day trading: everything sold by 23:45 UK

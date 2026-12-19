@@ -44,6 +44,7 @@ class Config:
     slippage_guard_pct: float = 0.005
     paper_slippage_pct: float = 0.0005
     paper_starting_equity: float = 1000.0
+    flat_by_day_end: bool = False  # day trading: sell everything at 23:45 UK, no entries after 23:00
     agent_budget: float = 0.0  # >0: each agent trades only its own pot (budget + its realised P/L)
     env_mode: str = "paper"
     secrets: dict[str, str] = field(default_factory=dict, repr=False)

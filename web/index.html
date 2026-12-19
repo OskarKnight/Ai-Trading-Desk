@@ -261,7 +261,7 @@
 
   <div class="card" style="margin-top:16px" id="weekCard">
     <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Week in review</h2><span class="note" id="weekSub"></span></div>
-    <p class="note" style="margin:6px 0 10px">Each day: the 3 biggest 4-hour gains and the 3 biggest 4-hour drops across all coins, what the desk did, and an honest note on what it caught, missed or dodged.</p>
+    <p class="note" style="margin:6px 0 10px" id="weekNote">Each day: the 3 biggest 4-hour gains and the 3 biggest 4-hour drops across all coins, what the desk did, and an honest note on what it caught, missed or dodged.</p>
     <ul class="week" id="week"><li class="muted">Loading…</li></ul>
   </div>
 
@@ -545,7 +545,7 @@ const REPLIES = [
   "Same here. No point forcing a trade into a falling market.",
   "Sceptic hat on: a big candle alone isn't a reason to buy.",
   "The backtest said patience costs less than chasing. I'll wait.",
-  "Noted. I'll check again when the next 4-hour candle closes.",
+  "Noted. I'll check again when the next candle closes.",
   "Copy that. Max two of us in positions at once, so pick your moment.",
 ];
 function chatter() {
@@ -563,7 +563,7 @@ function chatter() {
   }
 }
 const KIND = { review: "review", recap: "recap", entry: "trade", exit: "trade", stop: "trade", decision: "decision" };
-const ACT_LABEL = { review: "honest review", recap: "daily recap", entry: "trade", exit: "trade", stop: "stop hit", decision: "4h check" };
+const ACT_LABEL = { review: "honest review", recap: "daily recap", entry: "trade", exit: "trade", stop: "stop hit", decision: "check" };
 const dayKey = ts => new Date(ts * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "2-digit", month: "short" });
 const hhmm = ts => new Date(ts * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
 function msgHtml(x) {
@@ -663,6 +663,7 @@ async function loadWeek() {
 }
 function renderWeek() {
   if (!WEEK) return;
+  if (S && S.timeframe !== "4h") $("weekNote").textContent = `Each day: the 3 biggest ${S.timeframe} gains and drops across all coins, what the desk did, and an honest note on what it caught, missed or dodged.`;
   const run = S && S.run, days = WEEK.days || [];
   $("weekSub").textContent = WEEK.preview
     ? `Paper run starts ${run ? new Date(run.first_day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }) : "soon"}. Until then this shows the last 7 days of market moves (no paper trades in these).`
@@ -722,10 +723,10 @@ async function openAgent(base) {
   let status;
   if (a.status === "UNAVAILABLE") status = `Offline: ${a.note}.`;
   else if (a.status === "ERROR") status = `Having trouble: ${a.note}.`;
-  else if (p) status = `In a trade: bought at ${px(p.entry_price)}, now ${p.unrealised >= 0 ? "up" : "down"} ${money(Math.abs(p.unrealised))}. I sell if a 4h candle closes under the 50 EMA (${px(i.ema50)}) or price hits the stop at ${px(p.stop)}.`;
+  else if (p) status = `In a trade: bought at ${px(p.entry_price)}, now ${p.unrealised >= 0 ? "up" : "down"} ${money(Math.abs(p.unrealised))}. I sell if a ${S.timeframe} candle closes under the 50 EMA (${px(i.ema50)}) or price hits the stop at ${px(p.stop)}.`;
   else if (a.blocker) status = `Not buying: ${a.blocker}. ${nOk} of ${core.length} checks pass.`;
   else if (core.length) status = `All checks pass. Ready to buy if the desk has room.`;
-  else status = "Waiting for the first 4h check.";
+  else status = `Waiting for the first ${S.timeframe} check.`;
   agentDlg.style.setProperty("--c", th.c);
   $("agentBody").innerHTML = `
     <div style="display:flex;justify-content:flex-end"><button onclick="agentDlg.close()">Close</button></div>
@@ -743,7 +744,7 @@ async function openAgent(base) {
     <h4 style="margin:10px 0 4px">What I need before buying</h4>
     <ul class="conds">${core.map(c => `<li><span class="${c.passed ? "ok" : "no"}">${c.passed ? "✓" : "✗"}</span>${escapeHtml(c.plain || c.label)}<span class="d">${escapeHtml(c.detail)}</span></li>`).join("") || `<li class="muted">No checks yet.</li>`}</ul>
     <h4 style="margin:12px 0 4px">Past 7 days</h4>
-    ${days.length ? `<table class="wk"><thead><tr><th>Day</th><th>Change</th><th>Best 4h</th><th>Worst 4h</th><th>What I did</th></tr></thead><tbody>
+    ${days.length ? `<table class="wk"><thead><tr><th>Day</th><th>Change</th><th>Best ${S.timeframe}</th><th>Worst ${S.timeframe}</th><th>What I did</th></tr></thead><tbody>
       ${days.slice().reverse().map(d => { const r = d.agents[base]; return `<tr><td>${escapeHtml(d.label)}</td><td class="${r.change >= 0 ? "pnlpos" : "pnlneg"}">${pctTxt(r.change)}</td>
         <td>${chip(r.best)}</td><td>${chip(r.worst)}</td><td>${escapeHtml(r.did)}</td></tr>`; }).join("")}</tbody></table>`
       : `<p class="note">No days recorded yet.</p>`}
@@ -792,7 +793,7 @@ async function openChart(a) {
   cs.setData(data);
   const p = a.position, i = a.ind || {};
   if (p) { cs.createPriceLine({ price: p.entry_price, color: "#c9ffd6", lineStyle: 2, title: "bought" }); cs.createPriceLine({ price: p.stop, color: "#ff3b5c", lineStyle: 2, title: "stop" }); }
-  if (i.ema50) cs.createPriceLine({ price: i.ema50, color: "#1f8f3f", lineStyle: 1, lineWidth: 1, title: "4h EMA50" });
+  if (i.ema50) cs.createPriceLine({ price: i.ema50, color: "#1f8f3f", lineStyle: 1, lineWidth: 1, title: S.timeframe + " EMA50" });
   liveChart.timeScale().fitContent();
   let bar = { ...data[data.length - 1] };
   const tick = price => {
@@ -869,7 +870,7 @@ setInterval(chatter, 9000);
 setInterval(() => { if (S && !SNAP) { loadTrades(); loadLog(); loadWeek(); } }, 60000);
 if (SNAP) {
   const rn = SNAP.state.run;
-  document.body.insertAdjacentHTML("afterbegin", `<div class="snapbar">${rn ? `Paper run, updated ${fmtTime(SNAP.state.ts)} UK (prices up to ${hhmm(rn.last_t + 900)}). Refreshes twice a day.` : `Snapshot taken ${fmtTime(SNAP.state.ts)} UK from live Coinbase prices.`} Paper mode, no real money.</div>`);
+  document.body.insertAdjacentHTML("afterbegin", `<div class="snapbar">${rn ? `${(SNAP.state.quote_note || "").startsWith("DAY") ? "Day-trading test run" : "Paper run"}, updated ${fmtTime(SNAP.state.ts)} UK (prices up to ${hhmm(rn.last_t + 900)}). Refreshes twice a day.` : `Snapshot taken ${fmtTime(SNAP.state.ts)} UK from live Coinbase prices.`} Paper mode, no real money.</div>`);
   apply(SNAP.state);
 } else { load(); connect(); }
 </script>
