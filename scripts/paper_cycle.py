@@ -38,6 +38,10 @@ from scripts.build_snapshot import inject
 WORK = Path("/tmp/paper_work.db")
 
 
+def _hhmm(ts: int) -> str:
+    return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(UK_TZ).strftime("%H:%M")
+
+
 def _first_day(ts: int) -> str:
     """The week's first full UK day: today if the run starts before noon, else tomorrow."""
     local = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(UK_TZ)
@@ -144,6 +148,13 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
         t += CANDLE_SECONDS
         steps += 1
     clock["t"] = runst["last_t"] + 5
+    if scanner and steps:
+        top = scanner.ranked(runst["last_t"] + CANDLE_SECONDS)[:3]
+        desk.chatter("HUB", "scan", f"Caught up {steps} fifteen-minute checks to {_hhmm(runst['last_t'] + CANDLE_SECONDS)}. "
+                     + ("Top movers now: " + ", ".join(f"{r['base']} {r['move_pct']:+.1f}%" for r in top) + ". " if top else "")
+                     + "Desks: " + ", ".join(p["base"] for p in runst.get("lineup", [])) + ".", runst["last_t"] + CANDLE_SECONDS)
+    runst["cycles"] = runst.get("cycles", 0) + 1
+    runst["scans"] = runst.get("scans", 0) + (steps if scanner else 0)
     for a in desk.agents.values():
         if a.view.ind is None:
             await a.preview(runst["last_t"])

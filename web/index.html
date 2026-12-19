@@ -287,6 +287,7 @@
 <div class="tape" id="tape"><div id="tapeIn"></div></div>
 <div class="wrap">
   <div id="banners"></div>
+  <div class="card" id="pulse" style="margin-top:12px;display:none;padding:12px 16px"></div>
   <div class="floorrow">
     <div class="card"><h2 style="margin:0 0 10px">The pot</h2><div class="potbig" id="potBig">–</div><div class="potsub" id="potSub"></div>
       <div class="potbar"><i></i><b id="potBar"></b></div><p class="note" id="potNote" style="margin:10px 0 0"></p></div>
@@ -678,7 +679,7 @@ function chatter() {
   }
 }
 const KIND = { review: "review", recap: "recap", entry: "trade", exit: "trade", stop: "trade", decision: "decision" };
-const ACT_LABEL = { review: "honest review", recap: "daily recap", entry: "trade", exit: "trade", stop: "stop hit", decision: "check" };
+const ACT_LABEL = { scan: "hourly scan", rotation: "coin swap", review: "honest review", recap: "daily recap", entry: "trade", exit: "trade", stop: "stop hit", decision: "check" };
 const dayKey = ts => new Date(ts * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "2-digit", month: "short" });
 const hhmm = ts => new Date(ts * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
 function msgHtml(x) {
@@ -721,6 +722,22 @@ function renderTop() {
   $("banners").innerHTML = b.join("");
   const next = S.agents.map(a => a.next_eval_ts).filter(Boolean).sort()[0];
   $("hubsub").textContent = next ? `Next check at ${new Date(next * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" })} UK` : "Agents meet here between checks";
+}
+function renderPulse() {
+  const rn = S.run; if (!SNAP || !rn) return;
+  const el = $("pulse"); el.style.display = "block";
+  const upd = SNAP.state.ts;
+  const next = upd - (upd % 3600) + 360 + (upd % 3600 >= 360 ? 3600 : 0);
+  const tick = () => {
+    const left = next - Date.now() / 1000;
+    const late = left < -600;
+    el.innerHTML = `<b style="color:${late ? "var(--amber)" : "var(--green)"}">● ${late ? "Waiting for the next refresh" : "Running"}</b>
+      <span class="muted"> · last update ${fmtTime(upd)} UK, prices up to ${hhmm(rn.last_t + 900)}</span>
+      <span class="muted"> · next refresh ${hhmm(next)} UK${left > 0 ? ` (in ${Math.floor(left / 60)}m ${String(Math.floor(left % 60)).padStart(2, "0")}s)` : ""}</span>
+      <span class="muted"> · ${rn.scans != null ? `${rn.scans} coin scans, ` : ""}${S.rotation ? `${S.rotation.swaps} line-up changes, ` : ""}${SNAP.trades.length} paper trades so far</span>
+      <div class="note" style="margin-top:4px">The desk checks every 15 minutes. This page catches up and reloads once an hour, so it doesn't tick in between. In the app on your PC it updates every few seconds.</div>`;
+  };
+  tick(); clearInterval(window._pulse); window._pulse = setInterval(tick, 1000);
 }
 function renderFloor() {
   if (!FLOOR) return;
@@ -990,7 +1007,7 @@ function apply(state) {
   if (!state || state.starting) return;
   const first = !S; S = state;
   if (first) { buildShip(); loadLog(); loadTrades(); pollBacktest(); loadWeek(); setTimeout(chatter, 1500); }
-  renderTop(); renderAgents(); renderChat(); renderFloor();
+  renderTop(); renderAgents(); renderChat(); renderFloor(); renderPulse();
 }
 async function load() { try { apply(await (await fetch("/api/state")).json()); } catch (e) { } }
 function connect() {
