@@ -78,7 +78,14 @@
           box-shadow: 0 0 14px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; cursor: pointer; transition: box-shadow .2s; }
   .room:hover { box-shadow: 0 0 28px var(--c), inset 0 0 26px color-mix(in srgb, var(--c) 35%, transparent); }
   .room::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 12%, transparent)); }
-  .room .prop { position: absolute; right: 8px; bottom: 34px; width: 42%; height: 50%; opacity: .9; filter: drop-shadow(0 0 4px var(--c)); }
+  .room .office { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .room .office .blink { animation: glowp 3s ease-in-out infinite; }
+  .chair, .desk { position: absolute; z-index: 4; pointer-events: auto; cursor: pointer; }
+  .chair { margin: -37px 0 0 -26px; } .desk { margin: -45px 0 0 4px; filter: drop-shadow(0 2px 3px #0008); }
+  .agent.seated svg .rig { transform: translateY(8px); }
+  .agent.seated svg .legL, .agent.seated svg .legR { transform: rotate(-78deg); }
+  .agent.seated svg .shadow { opacity: 0; }
+  .room .prop { position: absolute; right: 8px; top: 34px; width: 34%; height: 32%; opacity: .9; filter: drop-shadow(0 0 4px var(--c)); }
   .room .hdr { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; align-items: center; gap: 8px; }
   .tick { font-family: var(--pix); font-size: 8px; color: #000000; background: var(--c); border-radius: 4px; padding: 4px 6px; box-shadow: 0 0 8px var(--c); }
   .room .name { font-family: var(--pix); font-size: 8px; color: var(--c); text-shadow: 0 0 6px var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -507,6 +514,61 @@ const RW = 25, RH = 35;
 const ROOM_POS = [ [4, 5], [37.5, 5], [71, 5], [4, 60], [37.5, 60], [71, 60] ];
 const SPINE_Y = 50, FOOT_SPINE = 52.5;
 const room = i => { const [l, t] = ROOM_POS[i]; const top = t < 50; return { l, t, cx: l + RW / 2, top, door: top ? t + RH : t, floor: top ? t + RH - 9 : t + RH - 9 }; };
+/* ---------- offices: every room gets its own fit-out, plus a desk and chair ---------- */
+// Drawn in room pixels (viewBox 236 x 210, floor line at y 156). Wall pieces sit top-right,
+// floor pieces bottom-left, so the desk (bottom-right) and the walkway stay clear.
+const OFFICE = [
+  { name: "Corner office", deskTop: "#7a5634", deskLeg: "#4a321e",
+    floor: c => `<g opacity=".55">${[0,1,2,3,4,5,6,7].map(k => `<rect x="${k * 30}" y="156" width="29" height="54" fill="${k % 2 ? "#4a321e" : "#5a3d24"}"/>`).join("")}</g>
+      <g transform="translate(14 96)"><rect x="6" y="44" width="22" height="16" rx="2" fill="#3a2a1e"/><path d="M17 44 C2 30 4 12 12 4 M17 44 C17 24 20 8 26 0 M17 44 C30 32 34 18 30 8" stroke="#3ce58b" stroke-width="3" fill="none"/>
+      <ellipse cx="9" cy="16" rx="7" ry="4" fill="#2fb36b" transform="rotate(-40 9 16)"/><ellipse cx="27" cy="10" rx="7" ry="4" fill="#2fb36b" transform="rotate(50 27 10)"/><ellipse cx="22" cy="28" rx="7" ry="3.5" fill="#2fb36b" transform="rotate(-20 22 28)"/></g>`,
+    wall: c => `<rect x="128" y="38" width="98" height="62" rx="3" fill="#0c1426" stroke="${c}" stroke-width="2"/><g fill="#1d2a44">${[[132,70,14,30],[148,58,12,42],[162,76,16,24],[180,52,12,48],[194,66,14,34],[210,60,12,40]].map(([x,y,w,h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")}</g>
+      <g fill="#ffd27a">${[[135,76],[151,64],[151,72],[166,82],[183,58],[183,68],[198,72],[213,66],[213,80]].map(([x,y]) => `<rect x="${x}" y="${y}" width="3" height="3" class="blink"/>`).join("")}</g><line x1="177" y1="38" x2="177" y2="100" stroke="${c}" stroke-width="1.5"/>` },
+  { name: "Research den", deskTop: "#e8e2d4", deskLeg: "#9a9286",
+    floor: c => `<rect x="0" y="156" width="236" height="54" fill="#2a2140" opacity=".6"/><g fill="#3a2f58" opacity=".7">${Array.from({length: 40}, (_, k) => `<circle cx="${(k * 23) % 236}" cy="${162 + (k * 7) % 44}" r="1.5"/>`).join("")}</g>
+      <g transform="translate(8 100)"><rect x="0" y="0" width="52" height="56" rx="2" fill="#3a2a1e"/><rect x="3" y="3" width="46" height="24" fill="#21160e"/><rect x="3" y="30" width="46" height="23" fill="#21160e"/>
+      ${[0,1,2,3,4,5,6].map(k => `<rect x="${5 + k * 6}" y="${k % 3 ? 8 : 6}" width="5" height="${k % 3 ? 19 : 21}" fill="${["#ff5c7a","#ffd23f","#4f7bff",c,"#b98cff","#3ce58b","#ff9f1c"][k]}"/><rect x="${5 + k * 6}" y="${k % 2 ? 34 : 36}" width="5" height="${k % 2 ? 19 : 17}" fill="${["#4f7bff",c,"#ff9f1c","#3ce58b","#ff5c7a","#ffd23f","#b98cff"][k]}"/>`).join("")}</g>`,
+    wall: c => `<rect x="128" y="38" width="98" height="60" rx="2" fill="#f4f1ea" stroke="#9a9286" stroke-width="2"/><polyline points="136,88 148,80 158,84 170,66 182,72 196,54 210,60 218,48" fill="none" stroke="${c}" stroke-width="2.2"/>
+      <line x1="134" y1="90" x2="220" y2="90" stroke="#555" stroke-width="1"/><rect x="136" y="44" width="16" height="13" fill="#ffd23f" transform="rotate(-4 144 50)"/><rect x="156" y="44" width="16" height="13" fill="#ff8fc0" transform="rotate(3 164 50)"/><rect x="120" y="98" width="114" height="3" fill="#9a9286"/>` },
+  { name: "Ops room", deskTop: "#2b2f3a", deskLeg: "#151820",
+    floor: c => `<rect x="0" y="156" width="236" height="54" fill="#1b1d26" opacity=".7"/><g stroke="#2c3040" stroke-width="1">${Array.from({length: 12}, (_, k) => `<line x1="${k * 22}" y1="156" x2="${k * 22}" y2="210"/>`).join("")}<line x1="0" y1="178" x2="236" y2="178"/><line x1="0" y1="198" x2="236" y2="198"/></g>
+      <g transform="translate(12 102)"><rect x="0" y="0" width="34" height="54" rx="2" fill="#5b6272"/>${[0,1,2].map(k => `<rect x="3" y="${3 + k * 17}" width="28" height="15" fill="#6c7486"/><rect x="13" y="${8 + k * 17}" width="8" height="2.5" rx="1" fill="#2b2f3a"/>`).join("")}</g>
+      <g transform="translate(52 140)"><path d="M0 0 h14 l-2 16 h-10z" fill="#444b5c"/></g>`,
+    wall: c => [["LDN", 140], ["NYC", 177], ["TYO", 214]].map(([t, x], k) => `<circle cx="${x}" cy="62" r="15" fill="#f4f1ea" stroke="${c}" stroke-width="2.5"/><line x1="${x}" y1="62" x2="${x}" y2="52" stroke="#111" stroke-width="2"/><line x1="${x}" y1="62" x2="${x + [7, -6, 4][k]}" y2="${62 + [3, 5, -7][k]}" stroke="#111" stroke-width="2"/><text x="${x}" y="92" text-anchor="middle" font-size="9" font-weight="700" fill="${c}">${t}</text>`).join("") },
+  { name: "Client lounge", deskTop: "#1a1a1a", deskLeg: "#c9a86a",
+    floor: c => `<rect x="0" y="156" width="236" height="54" fill="#2a1d1d" opacity=".55"/><ellipse cx="60" cy="182" rx="56" ry="14" fill="${c}" opacity=".28"/><ellipse cx="60" cy="182" rx="44" ry="9" fill="none" stroke="${c}" stroke-width="1.5" opacity=".6"/>
+      <g transform="translate(6 124)"><rect x="0" y="10" width="70" height="20" rx="6" fill="#6a3d5c"/><rect x="4" y="0" width="62" height="16" rx="6" fill="#7d4a6e"/><rect x="-2" y="8" width="10" height="22" rx="4" fill="#5a3350"/><rect x="62" y="8" width="10" height="22" rx="4" fill="#5a3350"/><rect x="6" y="30" width="3" height="4" fill="#222"/><rect x="61" y="30" width="3" height="4" fill="#222"/></g>
+      <g transform="translate(86 98)"><line x1="6" y1="10" x2="6" y2="58" stroke="#c9a86a" stroke-width="2"/><path d="M-4 12 L6 0 L16 12z" fill="#ffe2a8"/><ellipse cx="6" cy="58" rx="7" ry="2" fill="#c9a86a"/></g>`,
+    wall: c => `<rect x="130" y="40" width="44" height="54" fill="#111" stroke="#c9a86a" stroke-width="3"/><circle cx="146" cy="60" r="11" fill="${c}"/><rect x="152" y="66" width="16" height="22" fill="#ff5c7a"/><path d="M134 90 L170 46" stroke="#f4f1ea" stroke-width="2"/>
+      <rect x="182" y="48" width="40" height="38" fill="#111" stroke="#c9a86a" stroke-width="3"/><path d="M186 80 Q196 56 204 70 T218 58" fill="none" stroke="#38d6ff" stroke-width="3"/>` },
+  { name: "Quant lab", deskTop: "#9fb4c8", deskLeg: "#4a5868",
+    floor: c => `<rect x="0" y="156" width="236" height="54" fill="#0b1018" opacity=".75"/><line x1="0" y1="158" x2="236" y2="158" stroke="${c}" stroke-width="1.5" opacity=".7"/><g stroke="#16202e">${Array.from({length: 8}, (_, k) => `<line x1="${k * 32}" y1="158" x2="${k * 32 - 20}" y2="210"/>`).join("")}</g>
+      <g transform="translate(12 94)"><rect x="0" y="0" width="32" height="62" rx="2" fill="#1c2430" stroke="#3a4658"/>${[0,1,2,3,4,5].map(k => `<rect x="4" y="${5 + k * 9.5}" width="24" height="6" fill="#0b1018"/><circle cx="8" cy="${8 + k * 9.5}" r="1.4" fill="${k % 2 ? "#3ce58b" : c}" class="blink"/><circle cx="13" cy="${8 + k * 9.5}" r="1.4" fill="#38d6ff"/>`).join("")}</g>`,
+    wall: c => [0, 1, 2].flatMap(cx => [0, 1].map(cy => { const x = 132 + cx * 32, y = 40 + cy * 28, up = (cx + cy) % 2;
+      return `<rect x="${x}" y="${y}" width="28" height="22" rx="2" fill="#0b1018" stroke="${c}" stroke-width="1.5"/>${[0,1,2,3].map(k => { const o = 6 + ((k * 5 + cx * 3 + cy) % 9); return `<line x1="${x + 6 + k * 5}" y1="${y + o - 3}" x2="${x + 6 + k * 5}" y2="${y + o + 5}" stroke="${(k + up) % 2 ? "#3ce58b" : "#ff5c7a"}" stroke-width="1"/><rect x="${x + 4.8 + k * 5}" y="${y + o}" width="2.4" height="4" fill="${(k + up) % 2 ? "#3ce58b" : "#ff5c7a"}"/>`; }).join("")}`; })).join("") },
+  { name: "Garden office", deskTop: "#d8b98a", deskLeg: "#8a6a44",
+    floor: c => `<g opacity=".5">${[0,1,2,3,4,5,6,7].map(k => `<rect x="${k * 30}" y="156" width="29" height="54" fill="${k % 2 ? "#a98a5e" : "#b89a6c"}"/>`).join("")}</g>
+      <g transform="translate(12 104)"><rect x="2" y="30" width="20" height="22" fill="#dfe6ee"/><rect x="0" y="0" width="24" height="30" rx="4" fill="#7ec8ff" opacity=".8"/><rect x="9" y="34" width="6" height="4" fill="#3d8bff"/></g>
+      <g transform="translate(50 112)"><path d="M4 26 h22 l-3 18 h-16z" fill="#c4643c"/><circle cx="15" cy="16" r="13" fill="#2fb36b"/><circle cx="7" cy="20" r="8" fill="#3ce58b"/><circle cx="23" cy="10" r="8" fill="#29a35f"/></g>`,
+    wall: c => `<rect x="130" y="80" width="92" height="4" fill="#8a6a44"/><g transform="translate(140 60)"><path d="M0 8 h14 l-2 12 h-10z" fill="#c4643c"/><path d="M7 8 C2 0 4 -6 7 -8 C10 -6 12 0 7 8" fill="#3ce58b"/></g>
+      <g transform="translate(196 58)"><path d="M0 10 h14 l-2 12 h-10z" fill="#e8e2d4"/><circle cx="4" cy="6" r="5" fill="#2fb36b"/><circle cx="10" cy="3" r="5" fill="#3ce58b"/></g>
+      <rect x="164" y="40" width="26" height="34" fill="#f4f1ea" stroke="#8a6a44" stroke-width="2.5"/><circle cx="177" cy="56" r="6" fill="none" stroke="${c}" stroke-width="2"/><path d="M172 66 l3 6 l2 -4 l2 4 l3 -6" fill="none" stroke="${c}" stroke-width="1.5"/>` },
+];
+const SEAT_DX = 3; // the agent's chair, % right of the room centre
+const seatX = i => room(i).cx + SEAT_DX;
+function deskSvg(i, c) {
+  const o = OFFICE[i % OFFICE.length];
+  return `<svg viewBox="0 0 78 48" width="78" height="48" overflow="visible"><rect x="2" y="22" width="74" height="5" rx="1.5" fill="${o.deskTop}"/>
+    <rect x="5" y="27" width="4" height="21" fill="${o.deskLeg}"/><rect x="69" y="27" width="4" height="21" fill="${o.deskLeg}"/><rect x="9" y="30" width="60" height="2" fill="${o.deskLeg}" opacity=".6"/>
+    <rect x="44" y="1" width="30" height="18" rx="2" fill="#0b0b12" stroke="#333" stroke-width="1.2"/><rect x="46" y="3" width="26" height="14" fill="${c}" opacity=".22"/>
+    <polyline points="48,13 53,9 57,11 62,6 69,8" fill="none" stroke="${c}" stroke-width="1.4"/><rect x="57" y="19" width="4" height="3" fill="#333"/><rect x="52" y="21" width="14" height="1.6" fill="#333"/>
+    <rect x="14" y="19.6" width="20" height="2.4" rx="1" fill="#2b2b33"/><rect x="36" y="19" width="4" height="3" rx="1.5" fill="#d8d8e0"/>
+    <rect x="25" y="13" width="6" height="7" rx="1" fill="#f4f1ea" opacity=".9"/><path d="M31 15 q3 0 3 2.5 q0 2.5 -3 2.5" fill="none" stroke="#f4f1ea" stroke-width="1"/></svg>`;
+}
+function chairSvg() {
+  return `<svg viewBox="0 0 34 40" width="34" height="40" overflow="visible"><rect x="2" y="2" width="7" height="24" rx="3" fill="#20202a" stroke="#3a3a48"/><rect x="2" y="22" width="26" height="5" rx="2.5" fill="#20202a" stroke="#3a3a48"/>
+    <rect x="14" y="27" width="3" height="8" fill="#55556a"/><path d="M4 37 h24" stroke="#55556a" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="39" r="1.6" fill="#111"/><circle cx="27" cy="39" r="1.6" fill="#111"/></svg>`;
+}
 const AG = {};
 function buildShip() {
   const ship = $("ship");
@@ -524,11 +586,16 @@ function buildShip() {
     const el = document.createElement("div"); el.className = "room"; el.id = "room-" + a.base;
     el.style.setProperty("--c", th.c);
     Object.assign(el.style, { left: r.l + "%", top: r.t + "%", width: RW + "%", height: RH + "%" });
-    el.innerHTML = `<svg class="prop" viewBox="0 0 100 100">${PROPS[th.prop] ? PROPS[th.prop](th.c) : ""}</svg><div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
+    const of = OFFICE[i % OFFICE.length];
+    el.innerHTML = `<svg class="office" viewBox="0 0 236 210" preserveAspectRatio="xMidYMax slice">${of.floor(th.c)}${FLOOR ? of.wall(th.c) : ""}</svg>${FLOOR ? "" : `<svg class="prop" viewBox="0 0 100 100">${PROPS[th.prop] ? PROPS[th.prop](th.c) : ""}</svg>`}<div class="hdr"><span class="tick">${a.base}</span><span class="name">${th.room}</span><span class="st" id="rst-${a.base}"></span></div>
       <div class="px" id="rpx-${a.base}">–</div><svg class="spark" id="rsp-${a.base}" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
       <div class="console" id="rcon-${a.base}">console</div>`;
     el.onclick = () => openAgent(a.base);
     ship.appendChild(el);
+    el.title = of.name;
+    const ch = add("chair", { left: seatX(i) + "%", top: r.floor + "%" }); ch.innerHTML = chairSvg();
+    const dk = add("desk", { left: seatX(i) + "%", top: r.floor + "%" }); dk.innerHTML = deskSvg(i, th.c); dk.style.zIndex = 7 + Math.round(r.floor);
+    dk.onclick = ch.onclick = () => openAgent(a.base);
     const door = add("door" + (r.top ? " down" : " up"), { left: (r.cx - 3.5) + "%", width: "7%", top: (r.top ? r.door - 1.6 : r.door - 1.4) + "%" });
     door.style.setProperty("--c", th.c);
   });
@@ -539,7 +606,7 @@ function buildShip() {
     el.title = `${th.hero} (${a.base}): click for details`;
     el.onclick = e => { e.stopPropagation(); openAgent(a.base); };
     ship.appendChild(el);
-    AG[a.base] = { el, i, x: r.cx + 4, y: r.floor, path: [], zone: "room", tasks: [], task: null, rest: performance.now() + 600 + i * 700 };
+    AG[a.base] = { el, i, x: seatX(i), y: r.floor, path: [], zone: "room", tasks: [], task: null, rest: performance.now() + 600 + i * 700 };
     positions[a.base] = "room-" + i;
   });
   startSpace();
@@ -548,9 +615,9 @@ function buildShip() {
 function roomSpot(i, console_) { const r = room(i); return [console_ ? r.cx + 5 : r.l + 4 + Math.random() * (RW - 8), r.floor - (console_ ? 0 : Math.random() * 3)]; }
 function pathTo(a, target) {
   // target: {zone:"room", i, x, y} | {zone:"spine", x}
-  const p = [], here = room(a.i);
+  const cur = a.roomI ?? a.i, p = [], here = room(cur); // the room the agent is in now (may be a colleague's)
   const inRoom = a.zone === "room";
-  if (inRoom && target.zone === "room" && target.i === a.i) return [[target.x, target.y]];
+  if (inRoom && target.zone === "room" && target.i === cur) return [[target.x, target.y]];
   if (inRoom) { p.push([here.cx, here.floor], [here.cx, here.door], [here.cx, FOOT_SPINE]); }
   if (target.zone === "spine") { p.push([target.x, FOOT_SPINE]); return p; }
   const t = room(target.i);
@@ -566,30 +633,40 @@ function setPose(a, p) { POSES.forEach(c => a.el.classList.toggle("p-" + c, c ==
 function faceTo(a, x) { if (x != null && Math.abs(x - a.x) > .2) a.el.classList.toggle("left", x < a.x); }
 const at = (i, dx = 0) => { const r = room(i); return { zone: "room", i, x: r.cx + 5 + dx, y: r.floor }; };
 const onSpine = x => ({ zone: "spine", x });
-const desk = i => at(i, 0), consoleX = i => room(i).cx + 9;
+const desk = i => ({ zone: "room", i, x: seatX(i), y: room(i).floor }), consoleX = i => seatX(i) + 6;
+const beside = i => ({ zone: "room", i, x: seatX(i) - 5, y: room(i).floor + 1.2 }); // a visitor stands by the chair
 const teamOf = base => { const v = S && S.agents.find(x => x.base === base); return v && v.team; };
 let scenes = 0;
+// Walk like people in an office: only straight lines along floors and corridors, never diagonally.
+function orth(a, pts) {
+  const out = []; let [x, y] = [a.x, a.y];
+  for (const [tx, ty] of pts) {
+    if (Math.abs(tx - x) > .05 && Math.abs(ty - y) > .05) out.push([tx, y]); // across first, then up or down
+    out.push([tx, ty]); [x, y] = [tx, ty];
+  }
+  return out;
+}
 function give(base, tasks) { const a = AG[base]; if (!a) return; a.tasks = tasks; a.task = null; setPose(a, null); }
 function freeAgents(now) { return Object.keys(AG).filter(b => !AG[b].tasks.length && !AG[b].task && now > AG[b].rest); }
 function meeting(names) { return { id: ++scenes, n: names.length, ready: new Set(), t0: performance.now() }; }
 // --- the scenes ---------------------------------------------------------------
 function sceneDeskWork(b) {
   const a = AG[b], v = S.agents.find(x => x.base === b), busy = v && v.status === "IN POSITION";
-  const t = [{ walk: desk(a.i) }, { pose: "type", ms: 5000 + Math.random() * 6000, face: consoleX(a.i) }];
-  if (Math.random() < .35) t.push({ pose: "lean", ms: 2200, face: consoleX(a.i) });
-  if (Math.random() < (busy ? .4 : .2)) t.push({ pose: "phone", ms: 3500, face: consoleX(a.i) - 20 });
-  t.push({ pose: "type", ms: 3000 + Math.random() * 3000, face: consoleX(a.i) });
+  const t = [{ walk: desk(a.i) }, { pose: "type", ms: 5000 + Math.random() * 6000, face: consoleX(a.i), seat: true }];
+  if (Math.random() < .35) t.push({ pose: "lean", ms: 2200, face: consoleX(a.i), seat: true });
+  if (Math.random() < (busy ? .4 : .2)) t.push({ pose: "phone", ms: 3500, face: consoleX(a.i), seat: true });
+  t.push({ pose: "type", ms: 3000 + Math.random() * 3000, face: consoleX(a.i), seat: true });
   give(b, t);
 }
 function sceneVisit(host, guest) {
   // guest walks over to host's desk; both look at host's screen, guest points, host explains, both nod
-  const h = AG[host], m = meeting([host, guest]), hx = desk(h.i).x;
-  give(host, [{ walk: desk(h.i) }, { meet: m }, { pose: "type", ms: 1400, face: consoleX(h.i) }, { pose: "listen", ms: 2600, face: hx - 6 },
-    { pose: "point", ms: 2400, face: consoleX(h.i) }, { pose: "present", ms: 2200, face: hx - 6 }, { pose: "nod", ms: 1500, face: hx - 6 },
-    { pose: "type", ms: 4000, face: consoleX(h.i) }]);
-  give(guest, [{ walk: at(h.i, -6) }, { meet: m }, { pose: "listen", ms: 1400, face: consoleX(h.i) }, { pose: "point", ms: 2600, face: consoleX(h.i) },
-    { pose: "listen", ms: 2400, face: hx }, { pose: "lean", ms: 2200, face: consoleX(h.i) }, { pose: "nod", ms: 1500, face: hx },
-    { walk: desk(AG[guest].i) }, { pose: "type", ms: 3000, face: consoleX(AG[guest].i) }]);
+  // the host stays in their chair facing the screen; the guest stands beside the chair
+  const h = AG[host], m = meeting([host, guest]), cxh = consoleX(h.i), S1 = { face: cxh, seat: true };
+  give(host, [{ walk: desk(h.i) }, { meet: m }, { pose: "type", ms: 1400, ...S1 }, { pose: "listen", ms: 2600, ...S1 },
+    { pose: "point", ms: 2400, ...S1 }, { pose: "present", ms: 2200, ...S1 }, { pose: "nod", ms: 1500, ...S1 }, { pose: "type", ms: 4000, ...S1 }]);
+  give(guest, [{ walk: beside(h.i) }, { meet: m }, { pose: "listen", ms: 1400, face: cxh }, { pose: "point", ms: 2600, face: cxh },
+    { pose: "listen", ms: 2400, face: cxh }, { pose: "lean", ms: 2200, face: cxh }, { pose: "nod", ms: 1500, face: cxh },
+    { walk: desk(AG[guest].i) }, { pose: "type", ms: 3000, face: consoleX(AG[guest].i), seat: true }]);
 }
 function sceneHandshake(p, q) {
   // meet halfway along the corridor, shake hands, a short exchange, back to work
@@ -597,9 +674,9 @@ function sceneHandshake(p, q) {
   const [lx, rx] = [mid - 2.2, mid + 2.2], left = room(AG[p].i).cx <= room(AG[q].i).cx ? p : q;
   const right = left === p ? q : p;
   give(left, [{ walk: onSpine(lx) }, { meet: m }, { pose: "shake", ms: 1800, face: rx }, { pose: "present", ms: 2400, face: rx },
-    { pose: "listen", ms: 2400, face: rx }, { pose: "nod", ms: 1300, face: rx }, { walk: desk(AG[left].i) }, { pose: "type", ms: 3000, face: consoleX(AG[left].i) }]);
+    { pose: "listen", ms: 2400, face: rx }, { pose: "nod", ms: 1300, face: rx }, { walk: desk(AG[left].i) }, { pose: "type", ms: 3000, face: consoleX(AG[left].i), seat: true }]);
   give(right, [{ walk: onSpine(rx) }, { meet: m }, { pose: "shake", ms: 1800, face: lx }, { pose: "listen", ms: 2400, face: lx },
-    { pose: "present", ms: 2400, face: lx }, { pose: "nod", ms: 1300, face: lx }, { walk: desk(AG[right].i) }, { pose: "type", ms: 3000, face: consoleX(AG[right].i) }]);
+    { pose: "present", ms: 2400, face: lx }, { pose: "nod", ms: 1300, face: lx }, { walk: desk(AG[right].i) }, { pose: "type", ms: 3000, face: consoleX(AG[right].i), seat: true }]);
 }
 function sceneHuddle(names) {
   // stand round the middle of the floor; each takes a turn to brief, the others listen and nod
@@ -610,7 +687,7 @@ function sceneHuddle(names) {
       if (j === k) t.push({ pose: "present", ms: 2600, face: k < names.length / 2 ? c + 3 : c - 3 }, { pose: "point", ms: 1400, face: c });
       else t.push({ pose: "listen", ms: 2600, face: spots[j] }, { pose: Math.random() < .6 ? "nod" : "listen", ms: 1400, face: spots[j] });
     });
-    t.push({ walk: desk(AG[b].i) }, { pose: "type", ms: 3000, face: consoleX(AG[b].i) });
+    t.push({ walk: desk(AG[b].i) }, { pose: "type", ms: 3000, face: consoleX(AG[b].i), seat: true });
     give(b, t);
   });
 }
@@ -646,8 +723,9 @@ function tick(now) {
     const a = AG[base];
     if (!a.task && a.tasks.length) { // start the next task
       a.task = a.tasks.shift();
-      if (a.task.walk) { setPose(a, null); a.path = pathTo(a, a.task.walk); a.target = a.task.walk; }
-      else if (a.task.pose) { a.until = now + a.task.ms; setPose(a, a.task.pose); faceTo(a, a.task.face); }
+      if (a.task.walk) { setPose(a, null); a.el.classList.remove("seated"); a.path = orth(a, pathTo(a, a.task.walk)); a.target = a.task.walk; }
+      else if (a.task.pose) { a.until = now + a.task.ms; setPose(a, a.task.pose); faceTo(a, a.task.face);
+        a.el.classList.toggle("seated", !!a.task.seat && a.zone === "room" && Math.abs(a.x - seatX(a.i)) < .4 && Math.abs(a.y - room(a.i).floor) < .3); }
       else if (a.task.meet) { a.task.meet.ready.add(base); setPose(a, "listen"); }
     }
     let moving = false;
@@ -660,7 +738,7 @@ function tick(now) {
         moving = true;
         if (Math.abs(dxp) > 1) a.el.classList.toggle("left", dxp < 0);
       }
-      if (!a.path.length) { a.zone = a.target.zone; positions[base] = a.target.zone === "room" ? "room-" + a.i : "spine"; a.task = null; }
+      if (!a.path.length) { a.zone = a.target.zone; a.roomI = a.target.zone === "room" ? a.target.i : null; positions[base] = a.target.zone === "room" ? "room-" + a.i : "spine"; a.task = null; }
     } else if (a.task && a.task.pose) {
       if (now > a.until) { a.task = null; if (!a.tasks.length) { setPose(a, "listen"); a.rest = now + 800 + Math.random() * 2500; } }
     } else if (a.task && a.task.meet) {
