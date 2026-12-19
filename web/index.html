@@ -809,8 +809,9 @@ async function openChart(a) {
       setLive(true, "Live price from Coinbase via the app, updating every 5 seconds.");
       const poll = async () => { try { const q = await (await fetch("/api/quote/" + a.base)).json(); tick(q.price); } catch (e) { } };
       poll(); liveTimer = setInterval(poll, 5000);
-    } else setLive(false, `Live feed isn't reachable from this page, so the chart stops at the last refresh (${fmtTime(SNAP.state.ts)}). It's live in the app on your PC.`);
+    } else setLive(false, `Pages inside Claude can't connect to Coinbase, so this chart shows prices up to the last hourly refresh (${fmtTime(SNAP.state.ts)}). It's second-by-second in the app on your PC.`);
   };
+  if (SNAP) { fallback(); return; }
   try {
     const ws = new WebSocket("wss://ws-feed.exchange.coinbase.com"); liveWS = ws;
     let got = false;
@@ -870,7 +871,7 @@ setInterval(chatter, 9000);
 setInterval(() => { if (S && !SNAP) { loadTrades(); loadLog(); loadWeek(); } }, 60000);
 if (SNAP) {
   const rn = SNAP.state.run;
-  document.body.insertAdjacentHTML("afterbegin", `<div class="snapbar">${rn ? `${(SNAP.state.quote_note || "").startsWith("DAY") ? "Day-trading test run" : "Paper run"}, updated ${fmtTime(SNAP.state.ts)} UK (prices up to ${hhmm(rn.last_t + 900)}). Refreshes twice a day.` : `Snapshot taken ${fmtTime(SNAP.state.ts)} UK from live Coinbase prices.`} Paper mode, no real money.</div>`);
+  document.body.insertAdjacentHTML("afterbegin", `<div class="snapbar">${rn ? `${(SNAP.state.quote_note || "").startsWith("DAY") ? "Day-trading test run" : "Paper run"}, updated ${fmtTime(SNAP.state.ts)} UK (prices up to ${hhmm(rn.last_t + 900)}). Refreshes every hour.` : `Snapshot taken ${fmtTime(SNAP.state.ts)} UK from live Coinbase prices.`} Paper mode, no real money.</div>`);
   apply(SNAP.state);
 } else { load(); connect(); }
 </script>
