@@ -635,47 +635,76 @@ function startSpace() {
 
 /* ---------- conversation (built from real readings) ---------- */
 function pct(a, b) { return ((a / b - 1) * 100); }
-function lineFor(a) {
-  const i = a.ind; if (a.status === "UNAVAILABLE") return `I'm offline: ${a.note}.`;
-  if (a.status === "ERROR") return `Having trouble: ${a.note}.`;
-  if (!i) return "Still loading my candle history.";
-  const lines = [];
-  if (a.position) {
-    const p = a.position; lines.push(`I'm in at ${px(p.entry_price)} with a stop at ${px(p.stop)}. ${p.unrealised >= 0 ? "Up" : "Down"} ${money(Math.abs(p.unrealised))} so far.`);
-    lines.push(`Holding while price stays above my EMA50 (${px(i.ema50)}). No take-profit, I let it run.`);
-  } else {
-    if (i.ema200 && i.close < i.ema200) lines.push(`Price is ${Math.abs(pct(i.close, i.ema200)).toFixed(1)}% under my EMA200. That's a downtrend, so I'm staying in cash.`);
-    else if (i.ema50 && i.close < i.ema50) lines.push(`Above the EMA200, but under the EMA50. Not yet.`);
-    if (i.adx != null) lines.push(i.adx > 20 ? `ADX is ${i.adx.toFixed(1)}, so there is a trend. The question is which way.` : `ADX is only ${i.adx.toFixed(1)}. No real trend, nothing to ride.`);
-    if (i.rsi != null) lines.push(i.rsi_prev <= 45 && i.rsi > 45 ? `RSI just crossed 45 (${i.rsi.toFixed(1)}).` : `RSI ${i.rsi.toFixed(1)}, waiting for a clean cross above 45.`);
-  }
-  if (a.volume_ratio != null) {
-    const v = a.volume_ratio;
-    if (v >= 2) lines.push(`Volume on my last candle was ${v.toFixed(1)}× normal. Something's going on, but I'm not chasing it without the trend rules.`);
-    else if (v <= .5) lines.push(`Very quiet: volume is ${v.toFixed(1)}× normal.`);
-  }
-  return lines[Math.floor(Math.random() * lines.length)] || "All quiet in here.";
-}
-const REPLIES = [
-  () => `Agreed. Fees are ${(S.fee_rate * 200).toFixed(1)}% a round trip, so a trade has to be worth it.`,
-  "Same here. No point forcing a trade into a falling market.",
-  "Sceptic hat on: a big candle alone isn't a reason to buy.",
-  "The backtest said patience costs less than chasing. I'll wait.",
-  "Noted. I'll check again when the next candle closes.",
-  "Copy that. Max two of us in positions at once, so pick your moment.",
+/* Conversations are built from each agent's real numbers. A topic is picked at
+   random, the opener states a fact, others answer with their OWN numbers, and a
+   line that has already been said is never said again. */
+const SAID = new Set();
+const nm = b => theme(b).hero || b;
+const chg24 = a => (a.sparkline && a.sparkline.length > 4) ? pct(a.sparkline[a.sparkline.length - 1], a.sparkline[0]) : null;
+const core = a => (a.conditions || []).filter(c => !["no_position", "desk"].includes(c.key));
+const nOk = a => core(a).filter(c => c.passed).length;
+const f1 = v => Math.abs(v).toFixed(1);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const other = (list, not) => list.filter(o => !not.includes(o.base));
+const TOPICS = [
+  // who is closest to a buy, and what is missing
+  L => { const s = L.filter(a => core(a).length).sort((x, y) => nOk(y) - nOk(x)); if (s.length < 2) return null;
+    const a = s[0], b = pick(s.slice(1)), miss = core(a).filter(c => !c.passed).map(c => (c.plain || c.label).replace(/^./, x => x.toLowerCase()));
+    const out = [[a.base, miss.length ? `${nOk(a)} of ${core(a).length} checks on ${a.base}. Still missing: ${miss.join(", ")}.` : `Every check passes on ${a.base}. I'd buy if the desk has room.`],
+      [b.base, `${nm(a.base)}, you're ahead of me. I'm on ${nOk(b)} of ${core(b).length}${b.blocker ? `, and my problem is ${b.blocker}` : ""}.`]];
+    const ai = a.ind; if (ai && ai.atr && ai.close) { const atrp = ai.atr / ai.close * 100; const c = pick(other(s, [a.base, b.base]).concat([b]));
+      out.push([c.base, atrp * 2 < (S.fee_rate * 200) * 1.5 ? `Careful though: ${a.base} only swings ${atrp.toFixed(2)}% a candle. Fees are ${(S.fee_rate * 200).toFixed(1)}% a round trip, so the move has to be big.` : `${a.base} swings about ${atrp.toFixed(2)}% a candle, so there's room to beat the ${(S.fee_rate * 200).toFixed(1)}% fees if it goes.`]); }
+    return out; },
+  // distance to the 200 EMA
+  L => { const s = L.filter(a => a.ind && a.ind.ema200 && a.ind.close); if (s.length < 2) return null;
+    const a = pick(s), d = pct(a.ind.close, a.ind.ema200), b = pick(other(s, [a.base])), e = pct(b.ind.close, b.ind.ema200);
+    return [[a.base, d < 0 ? `${a.base} needs +${f1(d)}% just to get back over its 200 EMA. Long way.` : `${a.base} is ${f1(d)}% above its 200 EMA. The big trend is with me.`],
+      [b.base, (d < 0) === (e < 0) ? `Same side for ${b.base}: ${e < 0 ? "−" : "+"}${f1(e)}% from mine. ${Math.abs(e) < Math.abs(d) ? "I'm closer, at least." : "You're closer than me."}` : `Opposite for ${b.base}, I'm ${e < 0 ? "below by " : "above by "}${f1(e)}%. ${e > 0 ? "Doesn't mean I buy, the other checks still matter." : "Wish I had your trend."}`]]; },
+  // unusual volume
+  L => { const s = L.filter(a => a.volume_ratio != null).sort((x, y) => y.volume_ratio - x.volume_ratio); if (s.length < 2) return null;
+    const a = s[0], lo = s[s.length - 1], c = chg24(a);
+    return [[a.base, `Volume on ${a.base}'s last candle was ${a.volume_ratio.toFixed(2)}× normal${c != null ? `, price ${c >= 0 ? "+" : "−"}${f1(c)}% over 24h` : ""}.`],
+      [lo.base, a.volume_ratio >= 1.5 ? `That's real activity, ${nm(a.base)}. Mine is ${lo.volume_ratio.toFixed(2)}×, dead quiet. Still, volume alone isn't a signal.` : `${a.volume_ratio.toFixed(2)}× isn't much, honestly. Mine's ${lo.volume_ratio.toFixed(2)}×. Nobody's piling in anywhere.`]]; },
+  // RSI extremes
+  L => { const s = L.filter(a => a.ind && a.ind.rsi != null).sort((x, y) => x.ind.rsi - y.ind.rsi); if (s.length < 2) return null;
+    const a = s[0], hi = s[s.length - 1], gap = 45 - a.ind.rsi;
+    return [[a.base, a.ind.rsi < 35 ? `RSI ${a.ind.rsi.toFixed(1)} on ${a.base}. That's oversold. Tempting.` : `Lowest RSI on the desk is mine, ${a.ind.rsi.toFixed(1)} on ${a.base}.`],
+      [hi.base, a.ind.rsi < 35 ? `Oversold can stay oversold, ${nm(a.base)}. The rule wants a cross back above 45, you're ${f1(gap)} points off. I'm at ${hi.ind.rsi.toFixed(1)}.` : `I'm the other end, ${hi.ind.rsi.toFixed(1)} on ${hi.base}. ${hi.ind.rsi > 65 ? "Too stretched to chase." : "Middle of the road."}`]]; },
+  // 24h winners and losers
+  L => { const s = L.filter(a => chg24(a) != null).sort((x, y) => chg24(y) - chg24(x)); if (s.length < 2) return null;
+    const a = s[0], z = s[s.length - 1], ca = chg24(a), cz = chg24(z);
+    return [[a.base, `${a.base} is ${ca >= 0 ? "up" : "down"} ${f1(ca)}% over the last 24 hours, the strongest on the desk.`],
+      [z.base, `And ${z.base} is ${cz >= 0 ? "up" : "down"} ${f1(cz)}%, the weakest here. ${ca > 1.2 && !a.position ? `${nm(a.base)}, honest question: did the rules make you miss that?` : "Not much to envy either way."}`],
+      [a.base, ca > 1.2 && !a.position ? `Yes${a.blocker ? `, because ${a.blocker}` : ""}. The rules skipped it. Annoying, but they also skip the traps.` : `Fair. Neither move is worth ${(S.fee_rate * 200).toFixed(1)}% in fees.`]]; },
+  // positions
+  L => { const s = L.filter(a => a.position); if (!s.length) return null; const a = pick(s), p = a.position, ds = pct(a.last_price, p.stop), b = pick(other(L, [a.base]));
+    return [[a.base, `In ${a.base} at ${px(p.entry_price)}, now ${p.unrealised >= 0 ? "up" : "down"} ${money(Math.abs(p.unrealised))}. Stop is ${f1(ds)}% below.`],
+      [b.base, p.unrealised < 0 ? `Don't move the stop, ${nm(a.base)}. If it's wrong, it's wrong.` : `Nice. Remember fees are already counted in that, so it's real.`]]; },
+  // the pot
+  L => { if (!S || S.equity == null) return null; const t = (SNAP && SNAP.trades) ? SNAP.trades.length : null; const a = pick(L), b = pick(other(L, [a.base]));
+    return [[a.base, `Pot's at ${money(S.equity)}${t != null ? ` after ${t} trade${t === 1 ? "" : "s"}` : ""}. Cash ${money(S.cash)}.`],
+      [b.base, t === 0 ? "No trades means no fees and no losses. Not exciting, but not wrong in this market." : S.equity >= 60 ? "Ahead of where we started. Let's not get cocky." : `Down ${money(60 - S.equity)}. Let's be honest about which trades did it.`]]; },
+  // hot coins (day desk)
+  L => { const r = S.rotation && S.rotation.ranked; if (!r || !r.length) return null; const top = r[0], on = (S.rotation.lineup || []).some(p => p.base === top.base);
+    const a = pick(L), b = pick(other(L, [a.base]));
+    return [[a.base, `${top.base} is the hottest coin right now, ${top.move_pct >= 0 ? "+" : "−"}${f1(top.move_pct)}% in an hour. ${on ? "It's on one of our desks." : "Not on a desk yet."}`],
+      [b.base, top.move_pct < 1 ? `${f1(top.move_pct)}% is barely a move. Nothing on the board is really running.` : `Hot coins cool fast. The rules still need the trend and the RSI bounce before anyone buys it.`]]; },
 ];
+function lineFor(a) { // used for idle bubbles: one fresh fact about this agent
+  const i = a.ind; if (!i) return null;
+  const opts = [a.blocker && `${a.base}: ${a.blocker}.`, i.rsi != null && `${a.base} RSI ${i.rsi.toFixed(1)}, ADX ${i.adx != null ? i.adx.toFixed(1) : "–"}.`,
+    i.ema50 && `${a.base} is ${pct(i.close, i.ema50) >= 0 ? "above" : "below"} its 50 EMA by ${f1(pct(i.close, i.ema50))}%.`].filter(Boolean);
+  return opts.find(t => !SAID.has(t)) || null;
+}
 function chatter() {
   if (!S) return;
-  const avail = S.agents.filter(a => a.status !== "UNAVAILABLE");
-  if (!avail.length) return;
-  const a = avail[Math.floor(Math.random() * avail.length)];
-  const text = lineFor(a); say(a.base, text); addFeed({ agent: a.base, line: text, ts: Date.now() / 1000, talk: true });
-  const near = o => AG[o.base] && AG[a.base] && Math.hypot(AG[o.base].x - AG[a.base].x, AG[o.base].y - AG[a.base].y) < 18;
-  const others = avail.filter(o => o.base !== a.base && near(o));
-  const pool = others.length ? others : avail.filter(o => o.base !== a.base);
-  if (pool.length && Math.random() < .7) {
-    const o = pool[Math.floor(Math.random() * pool.length)];
-    setTimeout(() => { let t = REPLIES[Math.floor(Math.random() * REPLIES.length)]; if (typeof t === "function") t = t(); say(o.base, t); addFeed({ agent: o.base, line: t, ts: Date.now() / 1000, talk: true }); }, 2600);
+  const L = S.agents.filter(a => a.status !== "UNAVAILABLE");
+  if (L.length < 2) return;
+  for (const k of [...TOPICS.keys()].sort(() => Math.random() - .5)) {
+    const conv = TOPICS[k](L);
+    if (!conv || conv.some(([, t]) => SAID.has(t))) continue;
+    conv.forEach(([who, t], n) => { SAID.add(t); setTimeout(() => { say(who, t); addFeed({ agent: who, line: t, ts: Date.now() / 1000, talk: true }); }, n * 3200); });
+    return;
   }
 }
 const KIND = { review: "review", recap: "recap", entry: "trade", exit: "trade", stop: "trade", decision: "decision" };
@@ -1016,7 +1045,7 @@ function connect() {
   ws.onclose = () => { if (S) { S.connected = false; renderTop(); } setTimeout(connect, 3000); };
 }
 setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/London" }); }, 1000);
-setInterval(chatter, 9000);
+setInterval(chatter, 14000);
 setInterval(() => { if (S && !SNAP) { loadTrades(); loadLog(); loadWeek(); } }, 60000);
 if (SNAP) {
   const rn = SNAP.state.run;

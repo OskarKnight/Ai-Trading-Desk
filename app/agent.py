@@ -118,7 +118,12 @@ class Agent:
         """Write to the decision log; `chat` is the plain-English version for the crew chat."""
         self.desk.db.add_decision(ts, self.base, action, line)
         self.view.last_decision = line if action == "decision" else self.view.last_decision
-        self.desk.chatter(self.base, action, chat or line, ts)
+        said = chat or line
+        if action == "decision":  # only speak up when the picture changes, never repeat yourself
+            if said == getattr(self, "_last_said", None):
+                return
+            self._last_said = said
+        self.desk.chatter(self.base, action, said, ts)
 
     def _say(self, lines: list[tuple[str, str]], ts: int, action: str = "review") -> None:
         for who, text in lines:
