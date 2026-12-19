@@ -101,6 +101,8 @@ class Agent:
         """This agent's own money: its budget plus its realised P/L (None = shared pot)."""
         if not self.cfg.agent_budget:
             return None
+        if self.cfg.rotate_daily:  # coins change daily: each agent gets an equal share of the morning's money
+            return (self.desk.day_start_equity or self.cfg.paper_starting_equity) / max(1, len(self.desk.agents))
         pnl = sum(r["pnl"] or 0 for r in self.desk.db.trades(limit=100000)
                   if r["market"] == self.base and r["side"] == "SELL")
         return self.cfg.agent_budget + pnl

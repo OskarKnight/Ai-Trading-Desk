@@ -45,6 +45,8 @@ class Config:
     paper_slippage_pct: float = 0.0005
     paper_starting_equity: float = 1000.0
     flat_by_day_end: bool = False  # day trading: sell everything at 23:45 UK, no entries after 23:00
+    rotate_daily: bool = False  # pick the 6 most-traded GBP coins each UK day (paper runs only)
+    dashboard_style: str = "matrix"  # or "floor" (day-trading desk look)
     agent_budget: float = 0.0  # >0: each agent trades only its own pot (budget + its realised P/L)
     env_mode: str = "paper"
     secrets: dict[str, str] = field(default_factory=dict, repr=False)

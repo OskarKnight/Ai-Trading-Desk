@@ -26,3 +26,5 @@ paper_slippage_pct: 0.0005
 paper_starting_equity: 60
 agent_budget: 10   # each of the 6 agents gets its own 10 GBP pot
 flat_by_day_end: true   # day trading: everything sold by 23:45 UK
+rotate_daily: true   # every 15 min, free agents switch to the GBP coins that rose most in the last hour
+dashboard_style: floor   # trading-floor-at-night look for this desk

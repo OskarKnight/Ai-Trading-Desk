@@ -115,9 +115,11 @@ class PaperBroker(Broker):
 
     async def on_candle(self, product_id: str, open_: float, high: float, low: float, ts: int) -> list[Fill]:
         fills = []
+        touched = False
         for o in list(self.orders.values()):
             if o.product_id != product_id or o.status != "OPEN":
                 continue
+            touched = True
             price = None
             if not o.triggered and low <= o.stop:
                 o.triggered = True
@@ -130,7 +132,8 @@ class PaperBroker(Broker):
                 o.status = "FILLED"
                 o.fill = self._sell(product_id, o.qty, price, ts, o.order_id)
                 fills.append(o.fill)
-        self._save()
+        if touched:  # nothing to save when this market has no open orders
+            self._save()
         return fills
 
 

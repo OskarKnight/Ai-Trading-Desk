@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import dataclasses
 import json
 import os
 import shutil
@@ -30,7 +31,8 @@ from app.data import MarketData, ReplayFeed
 from app.db import Database
 from app.desk import Desk
 from app.strategy import CANDLE_SECONDS, MIN_CANDLES, UK_TZ
-from app.weekly import day_bounds, uk_day
+from app.rotation import GBP_UNIVERSE, MoverScanner
+from app.weekly import day_bounds, day_label, uk_day, week_summary
 from scripts.build_snapshot import inject
 
 WORK = Path("/tmp/paper_work.db")
@@ -67,29 +69,76 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
                  "end_ts": day_bounds(first)[0] + days * 86400}
     warm_days = (MIN_CANDLES + 160) * factor * CANDLE_SECONDS // 86400 + 2
     hist_days = warm_days + (now - runst["start_ts"]) // 86400 + 1
+    universe = GBP_UNIVERSE if cfg.rotate_daily and cfg.quote == "GBP" else list(cfg.markets)
     md = MarketData(db=db)
     candles, products = {}, {}
     try:
-        for b in cfg.markets:
-            pid = cfg.product_id(b)
+        for b in universe:
+            pid = f"{b}-{cfg.quote}"
             info = await md.product(pid)
-            if info is not None:
+            if info is not None and info.tradable:
                 products[pid] = info
                 candles[pid] = await md.history(pid, hist_days)
     finally:
         await md.close()
+    by_base = {pid.split("-")[0]: cs for pid, cs in candles.items()}
 
     clock = {"t": runst["last_t"]}
     broker = PaperBroker(db, cfg.paper_starting_equity, cfg.fee_rate_taker, cfg.paper_slippage_pct)
-    desk = Desk(cfg, broker, ReplayFeed(candles, products), db, clock=lambda: clock["t"])
-    desk.quote_note = title + (f"Week-long paper run with {cfg.paper_starting_equity:g} virtual {cfg.quote}. "
-                       f"No Coinbase account is connected and no real orders are placed.")
-    await desk.start()
+    feed = ReplayFeed(candles, products)
+    note = title + (f"Week-long paper run with {cfg.paper_starting_equity:g} virtual {cfg.quote}. "
+                    f"No Coinbase account is connected and no real orders are placed.")
+
+    scanner = MoverScanner(by_base) if cfg.rotate_daily else None
+
+    async def desk_for(markets: tuple[str, ...] | None) -> Desk:
+        c = dataclasses.replace(cfg, markets=markets) if markets else cfg
+        d = Desk(c, broker, feed, db, clock=lambda: clock["t"])
+        d.quote_note = note
+        await d.start()
+        return d
+
+    def rescan(d: Desk | None, t: int) -> list[dict] | None:
+        """New line-up if the biggest movers changed, else None."""
+        held = [a.base for a in d.agents.values() if a.position is not None] if d else []
+        picks = scanner.pick(t, held)
+        cur = runst.get("lineup", [])
+        want = {p["base"] for p in picks}
+        if d is not None and want == {c["base"] for c in cur}:
+            return None
+        # keep coins that stay in their slots; new movers take the freed slots
+        info = {p["base"]: p for p in picks}
+        kept = [info[c["base"]] if c["base"] in want else None for c in cur]
+        new = [p for p in picks if p["base"] not in {c["base"] for c in cur}]
+        gone = [c["base"] for c in cur if c["base"] not in want]
+        it = iter(new)
+        lineup = [k if k is not None else next(it, None) for k in kept]
+        lineup = [x for x in lineup if x is not None] + list(it)
+        if d is not None and any(p["move_pct"] >= 1.0 for p in new):  # only talk about real movers
+            d.chatter("HUB", "rotation", (", ".join(gone) + " out. " if gone else "") + ", ".join(
+                f"{p['base']} in ({p['move_pct']:+.1f}% in the last hour)" for p in new)
+                + ". Free agents follow the biggest movers; agents in a trade keep their coin.", t)
+        picks = lineup
+        runst["lineup"] = picks
+        runst["swaps"] = runst.get("swaps", 0) + 1
+        return picks
+
+    desk = None
+    if scanner:
+        rescan(None, runst["last_t"] // CANDLE_SECONDS * CANDLE_SECONDS)
+        desk = await desk_for(tuple(p["base"] for p in runst["lineup"]))
+    else:
+        desk = await desk_for(None)
     end = min(t_max, runst["end_ts"])
     t = runst["last_t"] + CANDLE_SECONDS
     steps = 0
     while t <= end:
         clock["t"] = t + 5
+        if scanner:
+            if uk_day(t) != uk_day(t - CANDLE_SECONDS):
+                desk.recap_day(uk_day(t - CANDLE_SECONDS), t)
+            if (picks := rescan(desk, t)) is not None:
+                desk = await desk_for(tuple(p["base"] for p in picks))
         await desk.run_cycle(t)
         runst["last_t"] = t
         t += CANDLE_SECONDS
@@ -103,7 +152,10 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
     # ----------------------------------------------------------- snapshot data
     sim_now = runst["last_t"]
     trades = [dict(r) for r in db.trades(limit=10000)]
-    week = desk.week(first_day=runst["first_day"], now=sim_now)
+    if cfg.rotate_daily:
+        week = week_summary(by_base, trades, runst["first_day"], sim_now, factor, cfg.strategy, cfg.fee_rate_taker)
+    else:
+        week = desk.week(first_day=runst["first_day"], now=sim_now)
     week["preview"] = False
     if not week["days"]:
         # The run's first full day hasn't started: show the last 7 days of market
@@ -125,6 +177,10 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
     state["ts"] = now
     state["chat"] = db.chat(since=runst["start_ts"] - 3600)
     day_n = max(0, (sim_now - day_bounds(runst["first_day"])[0]) // 86400 + 1)
+    if cfg.rotate_daily:
+        state["rotation"] = {"lineup": runst.get("lineup", []), "swaps": runst.get("swaps", 0),
+                             "ranked": scanner.ranked(sim_now + CANDLE_SECONDS)[:10]}
+    state["style"] = cfg.dashboard_style
     state["run"] = {**runst, "day": min(day_n, days), "days": days, "steps_this_cycle": steps,
                     "finished": runst["last_t"] >= runst["end_ts"]}
     decisions = [dict(r) for r in db.decisions(limit=400)]
