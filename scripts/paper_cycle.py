@@ -85,7 +85,13 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
                 candles[pid] = await md.history(pid, hist_days)
     finally:
         await md.close()
-    by_base = {pid.split("-")[0]: cs for pid, cs in candles.items()}
+    by_base = {pid.split("-")[0]: cs for pid, cs in candles.items() if cs}
+    if len(by_base) < max(1, len(universe) // 2):
+        # Coinbase didn't answer for most coins: don't simulate with an empty desk.
+        # Nothing is advanced, so the next run catches up on these 15-minute steps.
+        db.conn.close()
+        raise SystemExit(f"Coinbase data unavailable ({len(by_base)}/{len(universe)} markets loaded); "
+                         "skipped this cycle, the next one will catch up.")
 
     clock = {"t": runst["last_t"]}
     broker = PaperBroker(db, cfg.paper_starting_equity, cfg.fee_rate_taker, cfg.paper_slippage_pct)
