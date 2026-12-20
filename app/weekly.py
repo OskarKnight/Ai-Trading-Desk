@@ -111,7 +111,8 @@ def day_stats(prepared: dict, day: str, now: int, factor: int, params: StrategyP
         elif hold.held(base, ds, de):
             did = "Held the position all day"
         elif signals:
-            did = f"Got {signals} entry signal(s) but the desk was full or blocked"
+            did = (f"Got {signals} entry signal(s) but wasn't on the desk then (the desk was full, "
+                   f"or the GBP market was too thin to pick it)")
         else:
             k = blockers.most_common(1)[0][0]
             did = f"Stayed out: {BLOCKER.get(k, k)}"
