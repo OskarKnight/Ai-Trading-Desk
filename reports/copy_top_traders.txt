@@ -1,0 +1,93 @@
+Copy-the-top-traders test, Hyperliquid public trades, £60 per leader
+Test week (UTC): 13 Dec 09:27 to 20 Dec 09:27. Fees 0.6% per trade, copying 5 min after each of their trades.
+Candidates: 16719 accounts over $10,000; day traders = monthly volume at least 20x their account.
+
+FAIR: top earners of the 3 weeks BEFORE the test week
+  skipped BobbyBigSize: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0x87f9cd15: no trades in the test week
+  skipped 0xecb63caa: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0x0b8aa35c: no trades in the test week
+  skipped 0xfc27136e: 10000+ fills in a week (a bot or market maker; can't be copied)
+  fair #1 0x856c3503: they made +5.3%; copy as-is £59.98, buy-only £60.00
+  skipped 0xaeaab54b: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0xff4cd382: no trades in the test week
+  skipped 0xc926ddba: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0xc8b52786: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0xfc667adb: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0x7839e2f2: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0xfe7ce058: 10000+ fills in a week (a bot or market maker; can't be copied)
+  fair #2 0x77eeda19: they made -6.9%; copy as-is £54.96, buy-only £60.08
+  skipped 0x1f250df5: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped NMTD -Thank you Jeff: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0x85ecf584: no trades in the test week
+  fair #3 0xdf6097a9: they made +2.7%; copy as-is £61.63, buy-only £60.87
+  skipped 0x469e9a7f: 10000+ fills in a week (a bot or market maker; can't be copied)
+  fair #4 0x9321d811: they made +3.4%; copy as-is £61.82, buy-only £60.39
+  skipped 0x97f8219e: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0xd6478c32: no trades in the test week
+  skipped 0xd4c1f7e8: 10000+ fills in a week (a bot or market maker; can't be copied)
+  fair #5 0xdc519874: they made -0.1%; copy as-is £59.54, buy-only £60.42
+  fair #6 0x007d76ee: they made +8.4%; copy as-is £67.89, buy-only £59.90
+  skipped 0x1116b5fc: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0x7f60e5f6: mostly trades stock, gold or spot contracts, not crypto
+  fair #7 0x888e000c: they made -10.0%; copy as-is £49.30, buy-only £57.42
+  fair #8 0x039bb804: they made -33.3%; copy as-is £0.00 (wiped out), buy-only £60.00
+  skipped 0xae6446c9: no trades in the test week
+  skipped 0x399965e1: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0xd1dd6d99: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0x113889a5: no trades in the test week
+  skipped 0x27c9fa86: 10000+ fills in a week (a bot or market maker; can't be copied)
+  fair #9 0x3c363e96: they made +4.7%; copy as-is £62.05, buy-only £60.00
+  skipped 0xd6e1a6f7: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0xbcd420d1: 10000+ fills in a week (a bot or market maker; can't be copied)
+  fair #10 0x1338a67b: they made -6.4%; copy as-is £51.63, buy-only £56.20
+  as-is    : £600 split over 10 leaders -> £528.81 (-71.19); winners 4/10; fees £70.46
+  buy-only : £600 split over 10 leaders -> £595.29 (-4.71); winners 5/10; fees £3.70
+
+HINDSIGHT (cheating): top earners OF the test week
+  skipped 0xfe7ce058: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0x024294c5: 10000+ fills in a week (a bot or market maker; can't be copied)
+  hindsight #1 0x64b766b0: they made +14.0%; copy as-is £68.11, buy-only £62.18
+  skipped 0xc8b52786: mostly trades stock, gold or spot contracts, not crypto
+  skipped BobbyBigSize: 10000+ fills in a week (a bot or market maker; can't be copied)
+  hindsight #2 0x856c3503: they made +5.3%; copy as-is £59.98, buy-only £60.00
+  skipped 0x5c26dfc7: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0x87f9cd15: no trades in the test week
+  hindsight #3 0x152e41f0: they made +32.7%; copy as-is £69.59, buy-only £62.99
+  skipped 0xf382f419: no trades in the test week
+  skipped 0x85ecf584: no trades in the test week
+  hindsight #4 0xf17ee772: they made +58.7%; copy as-is £70.34, buy-only £60.04
+  skipped 0x469e9a7f: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 2 freres 2 fauves: no trades in the test week
+  hindsight #5 0x9c6a5b46: they made +14.2%; copy as-is £66.51, buy-only £62.78
+  skipped 0x7839e2f2: mostly trades stock, gold or spot contracts, not crypto
+  hindsight #6 0x007d76ee: they made +8.4%; copy as-is £67.89, buy-only £59.90
+  skipped 0xcc76b68a: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0xab961d7c: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0x524ed67d: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0x113889a5: no trades in the test week
+  skipped PURRINA Pro Plan: 10000+ fills in a week (a bot or market maker; can't be copied)
+  skipped 0xbf732ea0: 10000+ fills in a week (a bot or market maker; can't be copied)
+  hindsight #7 0x197d43e5: they made +437.6%; copy as-is £0.00 (wiped out), buy-only £60.00
+  hindsight #8 0x65a093e4: they made +11.1%; copy as-is £58.14, buy-only £58.71
+  skipped 0x5f2e7489: mostly trades stock, gold or spot contracts, not crypto
+  skipped 0x9dead8ff: mostly trades stock, gold or spot contracts, not crypto
+  hindsight #9 0xf08193e6: they made +9.4%; copy as-is £64.40, buy-only £58.80
+  skipped 0x362ad620: 9976+ fills in a week (a bot or market maker; can't be copied)
+  skipped Oven Knight: 10000+ fills in a week (a bot or market maker; can't be copied)
+  hindsight #10 0x7e1ad5e2: they made +103.8%; copy as-is £117.86, buy-only £62.16
+  as-is    : £600 split over 10 leaders -> £642.81 (+42.81); winners 7/10; fees £109.52
+  buy-only : £600 split over 10 leaders -> £607.56 (+7.56); winners 6/10; fees £5.77
+
+CHECK: the same 10 fair leaders copied perfectly (their own prices, no delay, no fees):
+  as-is £590.65 (-9.35), buy-only £598.95 (-1.05). Hindsight leaders copied perfectly: as-is £758.73 (+158.73).
+  The replay matches each leader's own weekly result to within a few points for most wallets
+  (reports/copy_top_traders_perfect.txt); gaps come from funding payments, deposits and withdrawals.
+
+HEADLINE for £60 (split evenly across the 10 leaders), 13-20 Dec:
+  Fair pick, copied as-is (5 min late, 0.6% fees):   £52.88   (1 of 10 copies wiped out by leverage)
+  Fair pick, buy-only like our desks:                £59.53
+  Hindsight pick, as-is (not possible in real life): £64.28
+  Main paper desk (since 17 Dec):                    £60.00   (no trades: every coin under its 200 EMA)
+  Day paper desk (since 19 Dec 12:20):               £60.00   (no trades: no 8% dips, no 3% hourly jumps)
+  Same windows for the fair copies: as-is £52.69 since 17 Dec, £53.85 since 19 Dec; buy-only £60.11 and £59.68.
