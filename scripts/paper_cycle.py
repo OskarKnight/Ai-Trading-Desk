@@ -230,6 +230,7 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
         bt_cache = {"day": today, "result": bt}
         db.set_state("backtest_cache", bt_cache)
 
+    await desk.refresh_cash()  # snapshot must use the broker's current cash
     state = desk.snapshot()
     state["ts"] = now
     state["chat"] = db.chat(since=runst["start_ts"] - 3600)

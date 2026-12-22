@@ -253,6 +253,7 @@ class Agent:
         self.desk.db.add_trade(ts, self.desk.broker.mode, self.base, "SELL", float(qty), price, fee, pnl, "stop hit")
         self.position = None
         self._save_position()
+        await self.desk.refresh_cash()
         await self._log(ts, "stop", f"{self.base} stop hit: sold {qty} at {fp(price)}, P/L {pnl:+.2f}")
         g = review.grade_exit(p.entry_price, price, float(qty), p.entry_fee, fee)
         self._say(review.exit_chat(self.base, g, "stop hit", ts - p.entry_ts), ts)
@@ -436,6 +437,7 @@ class Agent:
                                pnl, reason)
         self.position = None
         self._save_position()
+        await self.desk.refresh_cash()  # keep equity right after a sell (cash was stale until next cycle)
         self.desk.db.add_decision(now, self.base, "exit", f"{self.base} SOLD {fill.qty} at {fp(fill.price)}, {reason}, P/L {pnl:+.2f}")
         g = review.grade_exit(p.entry_price, fill.price, float(fill.qty), p.entry_fee, fill.fee)
         self._say(review.exit_chat(self.base, g, reason, now - p.entry_ts), now, "exit")
