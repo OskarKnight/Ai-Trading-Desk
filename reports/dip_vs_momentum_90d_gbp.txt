@@ -1,10 +1,12 @@
-Last 90 days, all 18 GBP coins, rescan every 15 min, 3 agents x 10 = 30 per team, flat by 23:45 UK. Average coin moved -30.1% over the period.
-Rule                                 Trades  Win% Avg move  Net @0.6%   @0.25%     @0%
-B1 down 3%+, RSI back above 30          232   52%   +0.05%     -16.91    -8.48   +1.01
-B2 down 5%+, buy straight away          412   46%   -0.20%     -24.77   -17.69   -6.84
-B3 B1 with +4% / -3%                    203   50%   +0.07%     -15.41    -7.39   +1.17
-B4 at 24h low, RSI under 30             354   46%   -0.32%     -24.95   -18.81  -10.01
-B5 down 8%+, RSI back above 25, +6/-4     46   50%   +1.03%      -0.81    +2.40   +4.93
-M1 top 1h riser, straight away          591   54%   +0.19%     -25.32   -13.94  +12.20
-M2 top 1h riser over EMA20, +4/-3       387   48%   +0.11%     -22.52   -12.54   +2.87
-M3 up 3%+ in 1h over EMA20, +6/-3       117   46%   +0.36%      -8.44    -2.26   +3.66
+Last 90 days, all 18 GBP coins, rescan every 15 min, 3 agents x 10 = 30 per team, flat by 23:45 UK. Average coin moved -42.0% over the period.
+Pot: 30 per team for B/M rules (3 agents x 10); 60 for H1 (6 agents x 10).
+Rule                                     Trades  Win% Avg move  Net @0.6%     @0.19%     @0.09%        @0%
+B1 down 3%+, RSI back above 30              235   54%   +0.07%     -16.81      -6.22      -2.44      +1.51
+B2 down 5%+, buy straight away              419   46%   -0.20%     -24.89     -15.84     -11.73      -6.96
+B3 B1 with +4% / -3%                        206   52%   +0.09%     -15.28      -5.25      -1.83      +1.69
+B4 at 24h low, RSI under 30                 363   47%   -0.29%     -24.98     -16.92     -13.40      -9.40
+B5 down 8%+, RSI back above 25, +6/-4        46   50%   +1.03%      -0.81      +2.99      +4.00      +4.93
+M1 top 1h riser, straight away              541   54%   +0.19%     -24.60      -9.27      -0.55     +10.75
+M2 top 1h riser over EMA20, +4/-3           362   48%   +0.12%     -21.69      -8.99      -3.40      +2.99
+M3 up 3%+ in 1h over EMA20, +6/-3           102   49%   +0.55%      -6.09      +1.06      +3.22      +5.34
+H1 hungry: any up-close, top-6 movers      3689   40%   -0.02%     -59.95     -54.61     -42.47      -8.65

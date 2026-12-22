@@ -17,6 +17,11 @@ Momentum rules (fastest risers):
   M1  the biggest 1h riser (up 1.5%+) straight away;                       +2.5% / -2.5%
   M2  the biggest 1h riser (up 1.5%+), 15m close above EMA20;              +4%   / -3%
   M3  up 3%+ in the last hour and above EMA20;                             +6%   / -3%  (paper desk)
+Money-hungry desk (6 agents, no day-end sell-off, no filters):
+  H1  the 6 coins moving most this hour; buy any 15m candle that closes higher; +1.5% / -1%
+
+Fee columns: Coinbase 0.6% a side; Revolut X 0.09% taker plus 0.10% for spread/slippage
+(0.19% a side); Revolut X fee alone (0.09%); no fees.
 
 Usage: python -m scripts.dip_test [--days 90]
 """
@@ -47,6 +52,8 @@ class Rule:
     tp: float
     sl: float
     signal: str      # which entry test
+    slots: int = SLOTS
+    flat: bool = True  # sell everything by 23:45 UK
 
 
 RULES = [
@@ -58,7 +65,9 @@ RULES = [
     Rule("M1 top 1h riser, straight away", "mom", 0.025, 0.025, "riser"),
     Rule("M2 top 1h riser over EMA20, +4/-3", "mom", 0.04, 0.03, "riser_ema"),
     Rule("M3 up 3%+ in 1h over EMA20, +6/-3", "mom", 0.06, 0.03, "riser3_ema"),
+    Rule("H1 hungry: any up-close, top-6 movers", "hungry", 0.015, 0.01, "hungry", slots=6, flat=False),
 ]
+FEES = [("Net @0.6%", 0.006), ("@0.19%", 0.0019), ("@0.09%", 0.0009), ("@0%", 0.0)]
 
 
 async def load(days):
@@ -104,11 +113,16 @@ class Coin:
             "off_low": self.c[i] / self.l[lo:i + 1].min() - 1,
             "rsi": self.rsi[i], "rsi_prev": self.rsi[i - 1],
             "above_ema20": self.c[i] > self.ema20[i],
+            "up_close": self.c[i] > self.c[i - 1],
         }
 
 
 def candidates(rule, coins, t):
     rows = []
+    if rule.signal == "hungry":
+        st = [(abs(s["chg1h"]), b, s) for b, co in coins.items() if (s := co.stats(t)) is not None]
+        st.sort(key=lambda x: -x[0])
+        return [b for _, b, s in st[:6] if s["up_close"]]
     for b, co in coins.items():
         s = co.stats(t)
         if s is None:
@@ -145,7 +159,7 @@ def simulate(rule, coins, steps):
                 continue
             tp, sl = entry * (1 + rule.tp), entry * (1 - rule.sl)
             ex = None
-            if uk(t)[0] != d0 or mins >= 23 * 60 + 45:
+            if rule.flat and (uk(t)[0] != d0 or mins >= 23 * 60 + 45):
                 ex = co.o[i]
             elif co.l[i] <= sl:                      # stop first when both are hit: the cautious read
                 ex = min(sl, co.o[i])
@@ -154,9 +168,9 @@ def simulate(rule, coins, steps):
             if ex is not None:
                 trades.append((slot, ex / entry))
                 del open_[slot]
-        if mins >= 23 * 60 or mins < 0:
+        if rule.flat and (mins >= 23 * 60 or mins < 0):
             continue
-        free = [s for s in range(SLOTS) if s not in open_]
+        free = [s for s in range(rule.slots) if s not in open_]
         if not free:
             continue
         held = {v[0] for v in open_.values()}
@@ -173,11 +187,11 @@ def simulate(rule, coins, steps):
     return trades
 
 
-def net(trades, fee):
-    eq = [POT] * SLOTS
+def net(trades, fee, slots=SLOTS):
+    eq = [POT] * slots
     for slot, m in trades:
         eq[slot] *= m * (1 - fee) / (1 + fee)
-    return sum(eq) - SLOTS * POT
+    return sum(eq) - slots * POT
 
 
 def main():
@@ -192,13 +206,14 @@ def main():
     mkt = np.mean([co.c[-1] / first[b] - 1 for b, co in coins.items()])
     print(f"Last {a.days} days, all {len(coins)} GBP coins, rescan every 15 min, 3 agents x {POT:g} = "
           f"{SLOTS * POT:g} per team, flat by 23:45 UK. Average coin moved {mkt:+.1%} over the period.")
-    print(f"{'Rule':<36}{'Trades':>7}{'Win%':>6}{'Avg move':>9}{'Net @0.6%':>11}{'@0.25%':>9}{'@0%':>8}")
+    print("Pot: 30 per team for B/M rules (3 agents x 10); 60 for H1 (6 agents x 10).")
+    print(f"{'Rule':<40}{'Trades':>7}{'Win%':>6}{'Avg move':>9}" + "".join(f"{n:>11}" for n, _ in FEES))
     for r in RULES:
         tr = simulate(r, coins, steps)
         mv = np.array([m - 1 for _, m in tr]) if tr else np.zeros(1)
         win = (mv > 0).mean() if tr else 0
-        print(f"{r.name:<36}{len(tr):>7}{win:>6.0%}{mv.mean():>+9.2%}{net(tr, 0.006):>+11.2f}"
-              f"{net(tr, 0.0025):>+9.2f}{net(tr, 0.0):>+8.2f}", flush=True)
+        print(f"{r.name:<40}{len(tr):>7}{win:>6.0%}{mv.mean():>+9.2%}"
+              + "".join(f"{net(tr, f, r.slots):>+11.2f}" for _, f in FEES), flush=True)
 
 
 if __name__ == "__main__":

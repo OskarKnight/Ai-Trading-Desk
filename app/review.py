@@ -141,6 +141,12 @@ def team_entry_chat(base: str, team: str, chg24: float, chg1h: float, fill: floa
                     fee_rate: float, rival: str) -> list[tuple[str, str]]:
     """A dip hunter or momentum chaser explains the buy; the other team pushes back."""
     be = 2 * fee_rate * 100
+    if team == "hungry":
+        me = (f"Bought {base} at {fp(fill)} on a 15-minute up-close ({chg1h * 100:+.1f}% this hour). "
+              f"Quick target {fp(target)}, stop {fp(stop)}.")
+        them = (f"Risk desk here: that target is +{(target / fill - 1) * 100:.1f}% but fees take {be:.1f}% of it, "
+                f"so a win nets about {(target / fill - 1) * 100 - be:+.1f}% and a stop costs about {-(1 - stop / fill) * 100 - be:.1f}%.")
+        return [(base, me), ("HUB", them)]
     if team == "dip":
         me = (f"Bought {base} at {fp(fill)} after a {chg24 * 100:+.1f}% day. Selling looks like it's easing. "
               f"Target {fp(target)}, stop {fp(stop)}.")

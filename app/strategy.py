@@ -290,7 +290,7 @@ def format_decision(market: str, d: EntryDecision) -> str:
 # --------------------------------------------------------------------------
 # Team rules for the day-trading desk (paper only). Picked from
 # scripts/dip_test.py (90 days, every GBP coin); see reports/dip_vs_momentum_90d_gbp.txt.
-DIP, MOMENTUM = "dip", "momentum"
+DIP, MOMENTUM, HUNGRY = "dip", "momentum", "hungry"
 
 
 @dataclass(frozen=True)
@@ -302,9 +302,13 @@ class TeamRules:
     mom_rise_1h: float = 0.03      # momentum chasers: up at least 3% in the last hour...
     mom_take_profit: float = 0.06  # ...and the 15m close is above its 20 EMA
     mom_stop: float = 0.03
+    hungry_take_profit: float = 0.015  # money-hungry desk: grab +1.5% and go again...
+    hungry_stop: float = 0.01          # ...or cut at -1%. Entry: any 15m candle that closes higher.
 
     def exits(self, team: str) -> tuple[float, float]:
         """(take profit, stop) as fractions of the entry price."""
+        if team == HUNGRY:
+            return self.hungry_take_profit, self.hungry_stop
         return (self.dip_take_profit, self.dip_stop) if team == DIP else (self.mom_take_profit, self.mom_stop)
 
 
@@ -324,7 +328,12 @@ def evaluate_team_entry(ind: Indicators, t: int, team: str, rules: TeamRules = T
     d = EntryDecision(index=t, candle_close_time=int(ind.start[t]) + ind.candle_seconds)
     chg24, chg1h = team_moves(ind, t)
     rsi_now, rsi_prev = float(ind.rsi14[t]), float(ind.rsi14[t - 1]) if t >= 1 else math.nan
-    if team == DIP:
+    if team == HUNGRY:
+        prev = float(ind.close[t - 1]) if t >= 1 else math.nan
+        ok = _ok(prev) and float(ind.close[t]) > prev
+        d.conditions.append(Condition("hungry_up", "Last 15 min closed higher", bool(ok),
+                                      f"close {_fmt(float(ind.close[t]))} vs {_fmt(prev)}" if _ok(prev) else "no candle yet"))
+    elif team == DIP:
         ok = _ok(chg24) and chg24 <= -rules.dip_drop_24h
         d.conditions.append(Condition("dip_24h", f"Down {rules.dip_drop_24h:.0%}+ in 24h", bool(ok),
                                       f"24h {chg24:+.1%}" if _ok(chg24) else "not enough history"))

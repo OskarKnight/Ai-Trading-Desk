@@ -132,7 +132,7 @@ def main():
     pot = POT * len(data)
     for pname, s, e in [("Year 1", y1, y2), ("Year 2 (held out)", y2, end)]:
         print(f"\n{pname}: {a.quote}, {len(data)} coins x {POT:g} = {pot:g} pot, every trade closed by end of UK day")
-        print(f"{'System':<36}{'Trades':>7}{'Win%':>6}{'Avg move':>9}{'Net @0.6%':>11}{'@0.25%':>9}{'@0%':>8}")
+        print(f"{'System':<36}{'Trades':>7}{'Win%':>6}{'Avg move':>9}{'Net @0.6%':>11}{'@0.19%':>9}{'@0.09%':>9}{'@0%':>8}")
         for name, _ in SYSTEMS:
             ts = [(b, t) for b, t in trades[name] if s <= t[0] < e]
             moves = np.array([x / en - 1 for _, (_, en, x) in ts]) if ts else np.zeros(0)
@@ -143,8 +143,9 @@ def main():
                 return sum(eq.values()) - pot
             win = (moves * 1 > 0.012).mean() if len(moves) else 0
             print(f"{name:<36}{len(ts):>7}{win:>6.0%}{(moves.mean() if len(moves) else 0):>+9.2%}"
-                  f"{net(0.006):>+11.2f}{net(0.0025):>+9.2f}{net(0.0):>+8.2f}")
+                  f"{net(0.006):>+11.2f}{net(0.0019):>+9.2f}{net(0.0009):>+9.2f}{net(0.0):>+8.2f}")
     print("\nWin% = trades whose price move beat the 1.2% round-trip taker fee.")
+    print("Fee columns: Coinbase 0.6% a side; Revolut X 0.09% taker + 0.10% spread/slippage (0.19%); Revolut X fee alone; none.")
 
 
 if __name__ == "__main__":

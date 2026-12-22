@@ -1,0 +1,18 @@
+Last 7 days, all 18 GBP coins, rescan every 15 min, 3 agents x 10 = 30 per team, flat by 23:45 UK. Average coin moved +3.1% over the period.
+Pot: 30 per team for B/M rules (3 agents x 10); 60 for H1 (6 agents x 10).
+Rule                                     Trades  Win% Avg move  Net @0.6%     @0.19%     @0.09%        @0%
+B1 down 3%+, RSI back above 30               11   73%   +0.86%      -0.38      +0.52      +0.74      +0.94
+B2 down 5%+, buy straight away               13   46%   +0.22%      -1.27      -0.24      +0.02      +0.25
+B3 B1 with +4% / -3%                         11   73%   +1.19%      -0.04      +0.87      +1.09      +1.30
+B4 at 24h low, RSI under 30                  17   71%   +0.93%      -0.48      +0.92      +1.27      +1.59
+B5 down 8%+, RSI back above 25, +6/-4         0    0%   +0.00%      +0.00      +0.00      +0.00      +0.00
+M1 top 1h riser, straight away               34   53%   +0.09%      -3.58      -1.04      -0.38      +0.23
+M2 top 1h riser over EMA20, +4/-3            28   50%   +0.16%      -2.83      -0.70      -0.15      +0.35
+M3 up 3%+ in 1h over EMA20, +6/-3             3   33%   -1.87%      -0.89      -0.66      -0.60      -0.55
+H1 hungry: any up-close, top-6 movers       293   47%   +0.15%     -24.04      -6.40      -0.92      +4.50
+
+Same 7 days, run 2026-12-22 18:40 UK, all on Coinbase GBP market prices (15-minute candles).
+Revolut X's own prices could not be fetched from this environment, so its costs are modelled as
+0.09% taker fee (Revolut X UK page, below $10M monthly volume) plus 0.10% a side for spread/slippage.
+Paper desk equivalents: B5 = dip hunters, M3 = momentum chasers, H1 = the money-hungry desk (6 x 10).
+Main desk (4h trend rules): 0 trades in the 7 days, so 60.00 at any fee level.

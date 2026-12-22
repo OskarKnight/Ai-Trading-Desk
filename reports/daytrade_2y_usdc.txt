@@ -1,17 +1,17 @@
-Day-trading systems, 2 years USDC, run 2026-12-19
 
 Year 1: USDC, 6 coins x 10 = 60 pot, every trade closed by end of UK day
-System                               Trades  Win% Avg move  Net @0.6%   @0.25%     @0%
-D1 opening-range breakout              1226   22%   +0.07%     -54.45   -36.76   +4.63
-D2 D1 + daily uptrend filter            503   20%   -0.19%     -41.62   -26.96   -9.63
-D3 after a +3% day, buy 08:00           375   27%   -0.06%     -32.60   -18.25   -3.00
-D4 15m trend rules, flat by night        95    9%   +0.80%      -4.28    +2.31   +7.48
+System                               Trades  Win% Avg move  Net @0.6%   @0.19%   @0.09%     @0%
+D1 opening-range breakout              1235   22%   +0.08%     -54.36   -29.45   -13.86   +6.86
+D2 D1 + daily uptrend filter            503   19%   -0.16%     -41.08   -22.43   -15.54   -8.25
+D3 after a +3% day, buy 08:00           380   27%   -0.06%     -32.80   -15.06    -9.02   -2.83
+D4 15m trend rules, flat by night        96    9%   +0.79%      -4.43    +3.43    +5.52   +7.45
 
 Year 2 (held out): USDC, 6 coins x 10 = 60 pot, every trade closed by end of UK day
-System                               Trades  Win% Avg move  Net @0.6%   @0.25%     @0%
-D1 opening-range breakout              1209   17%   -0.01%     -54.92   -39.33   -3.45
-D2 D1 + daily uptrend filter            436   19%   +0.26%     -29.38   -10.17  +11.27
-D3 after a +3% day, buy 08:00           261   30%   +0.28%     -19.98    -5.74   +7.71
-D4 15m trend rules, flat by night        58    3%   -0.16%      -7.39    -3.70   -0.90
+System                               Trades  Win% Avg move  Net @0.6%   @0.19%   @0.09%     @0%
+D1 opening-range breakout              1190   17%   -0.00%     -54.65   -32.98   -19.85   -2.63
+D2 D1 + daily uptrend filter            429   19%   +0.24%     -29.52    -6.50    +1.61  +10.03
+D3 after a +3% day, buy 08:00           255   31%   +0.28%     -19.50    -2.56    +2.64   +7.75
+D4 15m trend rules, flat by night        57    4%   -0.16%      -7.26    -2.99    -1.89   -0.88
 
 Win% = trades whose price move beat the 1.2% round-trip taker fee.
+Fee columns: Coinbase 0.6% a side; Revolut X 0.09% taker + 0.10% spread/slippage (0.19%); Revolut X fee alone; none.

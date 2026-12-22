@@ -46,6 +46,7 @@ class Config:
     paper_starting_equity: float = 1000.0
     flat_by_day_end: bool = False  # day trading: sell everything at 23:45 UK, no entries after 23:00
     rotate_daily: bool = False  # pick the 6 most-traded GBP coins each UK day (paper runs only)
+    hungry: bool = False  # money-hungry desk: all 6 agents trade every up-tick on the busiest movers, filters off
     teams: bool = False  # day desk: slots 1-3 hunt dips (coins at their lows), 4-6 chase the fastest risers
     dashboard_style: str = "matrix"  # or "floor" (day-trading desk look)
     agent_budget: float = 0.0  # >0: each agent trades only its own pot (budget + its realised P/L)

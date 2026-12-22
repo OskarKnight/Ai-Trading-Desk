@@ -31,7 +31,7 @@ from app.data import MarketData, ReplayFeed
 from app.db import Database
 from app.desk import Desk
 from app.strategy import CANDLE_SECONDS, MIN_CANDLES, UK_TZ
-from app.rotation import GBP_UNIVERSE, MoverScanner, TeamScanner
+from app.rotation import GBP_UNIVERSE, HungryScanner, MoverScanner, TeamScanner
 from app.weekly import day_bounds, day_label, uk_day, week_summary
 from scripts.build_snapshot import inject
 
@@ -100,7 +100,7 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
                     f"No Coinbase account is connected and no real orders are placed.")
 
     teams = cfg.teams and cfg.rotate_daily
-    scanner = (TeamScanner(by_base) if teams else MoverScanner(by_base)) if cfg.rotate_daily else None
+    scanner = ((HungryScanner(by_base) if cfg.hungry else TeamScanner(by_base)) if teams else MoverScanner(by_base)) if cfg.rotate_daily else None
 
     async def desk_for(markets: tuple[str, ...] | None) -> Desk:
         c = dataclasses.replace(cfg, markets=markets) if markets else cfg
@@ -124,7 +124,12 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
         gone = [c["base"] for c in cur if c["base"] not in {p["base"] for p in picks}]
         talk = [p for p in new if (p["team"] == "dip" and p.get("change_24h_pct", 0) <= -5)
                 or (p["team"] == "momentum" and p.get("move_pct", 0) >= 1)]
-        if d is not None and talk:
+        if cfg.hungry:
+            talk = [p for p in new if abs(p.get("move_pct", 0)) >= 1]
+        if d is not None and talk and cfg.hungry:
+            d.chatter("HUB", "rotation", (", ".join(gone) + " out. " if gone else "") + ", ".join(
+                f"{p['base']} in ({p['move_pct']:+.1f}% in the last hour)" for p in talk) + ".", t)
+        elif d is not None and talk:
             d.chatter("HUB", "rotation", (", ".join(gone) + " out. " if gone else "") + ", ".join(
                 f"{p['base']} to the dip hunters ({p['change_24h_pct']:+.1f}% in 24h, {p['off_low_pct']:.1f}% off its low)"
                 if p["team"] == "dip" else f"{p['base']} to the momentum chasers ({p['move_pct']:+.1f}% in the last hour)"
@@ -182,7 +187,13 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
         t += CANDLE_SECONDS
         steps += 1
     clock["t"] = runst["last_t"] + 5
-    if teams and steps:
+    if teams and steps and cfg.hungry:
+        top = scanner.ranked_active(runst["last_t"] + CANDLE_SECONDS)[:3]
+        desk.chatter("HUB", "scan", f"Scanned all {len(by_base)} GBP coins {steps} times up to {_hhmm(runst['last_t'] + CANDLE_SECONDS)}. "
+                     + ("Moving most this hour: " + ", ".join(f"{r['base']} {r['move_pct']:+.1f}%" for r in top) + ". " if top else "")
+                     + "Desks on " + (", ".join(p["base"] for p in runst.get("lineup", [])) or "nothing") + ".",
+                     runst["last_t"] + CANDLE_SECONDS)
+    elif teams and steps:
         lows = scanner.ranked_dips(runst["last_t"] + CANDLE_SECONDS)[:3]
         top = scanner.ranked(runst["last_t"] + CANDLE_SECONDS)[:3]
         lu = runst.get("lineup", [])
@@ -270,12 +281,12 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
 
 def team_scores(trades: list[dict]) -> dict:
     """P/L, trades and wins per team. A sell belongs to the team that made the buy before it."""
-    out = {t: {"pnl": 0.0, "trades": 0, "wins": 0, "open": 0} for t in ("dip", "momentum")}
+    out = {t: {"pnl": 0.0, "trades": 0, "wins": 0, "open": 0} for t in ("dip", "momentum", "hungry")}
     last_team: dict[str, str] = {}
     for r in sorted(trades, key=lambda r: (r["ts"], r["side"] != "BUY")):
         if r["side"] == "BUY":
             reason = r.get("reason") or ""
-            last_team[r["market"]] = "dip" if "(dip)" in reason else "momentum" if "(momentum)" in reason else ""
+            last_team[r["market"]] = next((t for t in ("dip", "momentum", "hungry") if f"({t})" in reason), "")
             if last_team[r["market"]]:
                 out[last_team[r["market"]]]["open"] += 1
         else:

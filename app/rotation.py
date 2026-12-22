@@ -127,3 +127,35 @@ class TeamScanner(MoverScanner):
                         out[s] = r | {"team": team, "slot": s}
                         taken.add(r["base"])
         return [r for r in out if r is not None]
+
+
+class HungryScanner(TeamScanner):
+    """Money-hungry desk: all 6 agents sit on the 6 coins moving most this hour (up or down),
+    so there is always something to trade. Agents in a trade keep their coin."""
+
+    def ranked_active(self, t: int) -> list[dict]:
+        rows = self.ranked(t)
+        rows.sort(key=lambda r: -abs(r["move_pct"]))
+        return rows
+
+    def pick_teams(self, t: int, held: dict[int, str], current: dict[int, str] | None = None) -> list[dict]:
+        active = self.ranked_active(t)
+        held = dict(held)
+        taken = set(held.values())
+        for slot, b in (current or {}).items():
+            if slot in held or b in taken:
+                continue
+            if b in [r["base"] for r in active if r["base"] not in taken][:KEEP_TOP + 1]:
+                held[slot] = b
+                taken.add(b)
+        src = {r["base"]: r for r in active}
+        out: list[dict | None] = [None] * (DIP_SLOTS + MOM_SLOTS)
+        for slot, b in held.items():
+            out[slot] = src.get(b, {"base": b}) | {"team": "hungry", "slot": slot}
+        free = iter([r for r in active if r["base"] not in taken])
+        for s in range(len(out)):
+            if out[s] is None:
+                r = next(free, None)
+                if r is not None:
+                    out[s] = r | {"team": "hungry", "slot": s}
+        return [r for r in out if r is not None]
