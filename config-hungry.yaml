@@ -13,16 +13,16 @@ rsi_trigger: 100
 atr_stop_mult: 2.0
 session_filter: false
 
-# Risk: each agent bets its whole £10 pot every trade
-risk_pct: 1.0
-max_alloc_pct: 1.0
+# Risk: each agent puts its whole £10 pot into every trade
+risk_pct: 0.05          # max the app allows; the £10 pot is the real cap
+max_alloc_pct: 0.2
 max_open_positions: 6
-daily_loss_limit_pct: 1.0
+daily_loss_limit_pct: 0.99
 slippage_guard_pct: 0.05
 
-# Fees: CHANGE THIS to compare exchanges (0.006 = 0.6% a side, Coinbase entry tier)
-fee_rate_taker: 0.006
-paper_slippage_pct: 0.0005
+# Fees: CHANGE fee_rate_taker to compare exchanges
+fee_rate_taker: 0.0009      # Revolut X UK taker fee (Coinbase entry tier would be 0.006)
+paper_slippage_pct: 0.001   # guessed Revolut X spread/slippage per side (prices are Coinbase's)
 paper_starting_equity: 60
 agent_budget: 10
 flat_by_day_end: false

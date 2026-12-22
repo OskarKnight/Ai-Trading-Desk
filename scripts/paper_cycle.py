@@ -248,7 +248,7 @@ async def run(state_dir: Path, days: int, reset: bool, backdate: int = 0, config
     day_n = max(0, (sim_now - day_bounds(runst["first_day"])[0]) // 86400 + 1)
     if cfg.rotate_daily:
         state["rotation"] = {"lineup": runst.get("lineup", []), "swaps": runst.get("swaps", 0),
-                             "ranked": scanner.ranked(sim_now + CANDLE_SECONDS)[:10]}
+                             "ranked": (scanner.ranked_active if cfg.hungry else scanner.ranked)(sim_now + CANDLE_SECONDS)[:10]}
         if teams:
             state["rotation"]["lows"] = scanner.ranked_dips(sim_now + CANDLE_SECONDS)[:10]
             state["teams"] = team_scores(trades)
@@ -283,7 +283,7 @@ def team_scores(trades: list[dict]) -> dict:
     """P/L, trades and wins per team. A sell belongs to the team that made the buy before it."""
     out = {t: {"pnl": 0.0, "trades": 0, "wins": 0, "open": 0} for t in ("dip", "momentum", "hungry")}
     last_team: dict[str, str] = {}
-    for r in sorted(trades, key=lambda r: (r["ts"], r["side"] != "BUY")):
+    for r in sorted(trades, key=lambda r: (r["ts"], r["side"] == "BUY")):  # a sell and a re-buy in one step: sell first
         if r["side"] == "BUY":
             reason = r.get("reason") or ""
             last_team[r["market"]] = next((t for t in ("dip", "momentum", "hungry") if f"({t})" in reason), "")

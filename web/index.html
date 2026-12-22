@@ -988,7 +988,20 @@ function renderFloor() {
 const TEAM_NAME = { dip: "Dip hunters", momentum: "Momentum chasers" };
 const TEAM_RULE = { dip: "Coins down 8%+ in 24h. Buy when selling eases (RSI back above 25). Target +6%, stop −4%.",
   momentum: "Coins up 3%+ in the last hour and above their 20 EMA. Target +6%, stop −3%." };
+function renderHungry() {
+  const rot = S.rotation || {}, lu = rot.lineup || [], t = S.teams.hungry || {}, ranked = rot.ranked || [];
+  const fee = (S.fee_rate || 0) * 100, on = new Set(lu.map(p => p.base));
+  const mx = Math.max(.5, ...ranked.map(r => Math.abs(r.move_pct)));
+  $("hotCard").innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Scoreboard</h2><span class="note">All 6 agents trade the coins moving most this hour, every 15 minutes</span></div>
+    <div class="teams"><div class="teamcol"><div class="teamhd"><b>Desk result</b></div>
+      <div class="teampnl ${(t.pnl || 0) >= 0 ? "pnlpos" : "pnlneg"}">${(t.pnl || 0) >= 0 ? "+" : "−"}${money(Math.abs(t.pnl || 0))}</div>
+      <div class="note">${t.trades || 0} closed trade${t.trades === 1 ? "" : "s"} · ${t.wins || 0} won · ${t.open || 0} open</div>
+      <div class="note" style="margin:6px 0">Buy any 15-minute candle that closes higher. Target +1.5%, stop −1%. No trend filters, no daily loss limit, no end-of-day sell-off.</div>
+      <div class="note">Costs: ${+fee.toFixed(2)}% fee a side (Revolut X UK taker rate) plus a guessed 0.1% spread, on Coinbase prices. A round trip costs about ${f1(2 * fee + 0.2)}%.</div></div>
+    <div class="teamcol"><div class="teamhd"><b>Moving most this hour</b></div><div class="hot">${ranked.slice().sort((a, b) => Math.abs(b.move_pct) - Math.abs(a.move_pct)).slice(0, 8).map(r => `<div><b>${escapeHtml(r.base)}</b><span class="bar"><b style="${r.move_pct >= 0 ? "left:50%" : `left:${50 - Math.abs(r.move_pct) / mx * 50}%`};width:${Math.abs(r.move_pct) / mx * 50}%;background:${r.move_pct >= 0 ? "#3ce58b" : "#ff5c7a"}"></b></span><span class="${r.move_pct >= 0 ? "pnlpos" : "pnlneg"}" style="text-align:right">${pctTxt(r.move_pct)}</span><span class="${on.has(r.base) ? "on" : "off"}">${on.has(r.base) ? "on a desk" : "1h move"}</span></div>`).join("") || `<p class="note">Nothing ranked yet.</p>`}</div></div></div>`;
+}
 function renderTeams() {
+  if (S.teams && (S.teams.hungry || {}).trades !== undefined && (S.rotation?.lineup || []).some(p => p.team === "hungry")) return renderHungry();
   const rot = S.rotation || {}, lu = rot.lineup || [], T = S.teams;
   const col = (team, rows, fmt) => { const t = T[team] || {}, mine = lu.filter(p => p.team === team).map(p => p.base);
     const lead = (T.dip.pnl || 0) === (T.momentum.pnl || 0) ? "" : ((T[team].pnl || 0) > (T[team === "dip" ? "momentum" : "dip"].pnl || 0) ? `<span class="on">leading</span>` : "");
@@ -1008,7 +1021,7 @@ function renderTeams() {
 }
 function renderCrew() {
   $("crew").innerHTML = S.agents.map(a => { const th = theme(a.base);
-    return `<div style="--c:${th.c}"><i></i><b>${escapeHtml((th.hero || a.base).toUpperCase())}</b><span>${a.base}${a.team ? " · " + (a.team === "dip" ? "dip hunter" : "momentum") : ""} · ${a.status === "IN POSITION" ? "in a trade" : a.status === "UNAVAILABLE" ? "offline" : a.status.toLowerCase()}</span></div>`; }).join("");
+    return `<div style="--c:${th.c}"><i></i><b>${escapeHtml((th.hero || a.base).toUpperCase())}</b><span>${a.base}${a.team ? " · " + (a.team === "dip" ? "dip hunter" : a.team === "hungry" ? "fast trader" : "momentum") : ""} · ${a.status === "IN POSITION" ? "in a trade" : a.status === "UNAVAILABLE" ? "offline" : a.status.toLowerCase()}</span></div>`; }).join("");
 }
 function renderAgents() {
   renderCrew();
