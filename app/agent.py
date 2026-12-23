@@ -285,7 +285,7 @@ class Agent:
             target = p.entry_price * (1 + tp)
             move = (ind.close[t] / p.entry_price - 1) * 100
             if ind.close[t] >= target:
-                await self._exit(now, ind.close[t], f"take profit (+{tp:.0%})")
+                await self._exit(now, ind.close[t], f"take profit (+{tp * 100:g}%)")
             else:
                 await self._log(now, "decision", f"{self.base}: holding. close {fp(ind.close[t])}, target {fp(target)}, stop {fp(p.stop)}",
                                 f"{self.base}: still holding, {move:+.1f}% since I bought. "
